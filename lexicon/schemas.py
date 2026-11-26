@@ -1,0 +1,256 @@
+"""Public v1 contract, shared by response validation and OpenAPI."""
+from datetime import datetime
+from typing import Literal
+
+from ninja import Field, Schema
+
+
+class ConceptRef(Schema):
+    id: str = Field(description="Сталий ідентифікатор Словка. Посилання браузера має форму /#/concept/{id}.")
+    label: str
+    label_kind: Literal["lemma", "description"] = Field(description="lemma — прийняте слово; description — текст опису за відсутності слова.")
+
+
+class Summary(ConceptRef):
+    definition: str
+    lemmas: list[str] = Field(description="Прийняті слова саме для цього значення. Порожній список означає, що слово ще не дібрали.")
+    connected: bool = Field(description="Є шлях до основного кореня за збереженими українськими зв’язками.")
+    held: bool = Field(description="Є успадковане застереження аудиту до поняття.")
+    needs_review: bool = Field(description="Застереження, обмеження щодо твердження або невирішене питання в записі.")
+
+
+class SearchHit(Summary):
+    exact_lemmas: list[str] = Field(description="Слова цього синсета, які збігаються з усім нормалізованим запитом.")
+
+
+class Page(Schema):
+    total: int = Field(description="Усі збіги після фільтра, до поділу на сторінки.")
+    exact_total: int = Field(description="Скільки понять мають точний збіг слова. Вони йдуть першими.")
+    limit: int
+    offset: int
+    items: list[SearchHit]
+
+
+class Counts(Schema):
+    nodes: int
+    connected: int
+    disconnected: int
+    with_members: int
+    without_members: int
+    members: int = Field(description="Входження слів у поняття (окремі значення).")
+    entries: int = Field(description="Різні лексичні записи за ідентифікаторами.")
+    definitions: int
+    examples: int
+    synset_relations: int
+    sense_relations: int
+    pending_relations: int
+    evidence_records: int
+    held: int
+    needs_review: int
+
+
+class Dataset(Schema):
+    revision: str
+    exported_at: datetime
+    verified_at: datetime
+    manifest_sha256: str
+    verification_sha256: str
+    resource_sha256: dict[str, str] = Field(description="Відбитки додаткових словників. Порожній об’єкт для імпорту лише з кампанії.")
+    rights_review: Literal["deferred"]
+    expert_gold: bool = Field(description="Чи має випуск статус експертного еталона.")
+    root: ConceptRef
+    stats: Counts
+    resource_coverage: dict[str, int] = Field(description="Кількість понять із відповідником PWN, ILI, OEWN або Wikidata, включно з кандидатними.")
+    dictionary_coverage: dict[str, int] = Field(description="Кількість понять, для яких знайдено хоча б один заголовок у відповідному українському словнику.")
+
+
+class Member(Schema):
+    id: str
+    lexical_entry_id: str
+    lemma: str
+    pos: str
+    sense_number: int | None
+    labels: list[str]
+    status: str
+    entry_status: str
+    lexicalization_status: str
+    lexicalized: bool | None
+    confidence_score: float | None
+    note: str | None
+
+
+class Definition(Schema):
+    id: int
+    language: str
+    text: str
+    source_sense_id: str | None = Field(description="Конкретне значення слова або null для загального визначення поняття.")
+    confidence_score: float | None
+
+
+class Example(Schema):
+    id: int
+    text: str
+    language: str
+    origin: Literal["attested", "adapted", "constructed"]
+    source: str | None
+    source_id: str | None
+    attribution: str | None
+    url: str | None
+    sense_id: str | None
+    synset_id: str | None
+
+
+class Neighbor(ConceptRef):
+    restricted: bool = Field(description="Хоча б одне з тверджень про цей перехід має застереження.")
+
+
+class Navigation(Schema):
+    parents: list[Neighbor]
+    children: list[Neighbor]
+    root_path: list[ConceptRef] = Field(description="Один найкоротший шлях від кореня до поточного поняття включно. [] поза основним деревом. Усі безпосередні батьки подані окремо.")
+
+
+class Relation(Schema):
+    id: int
+    claim_id: str
+    type: str = Field(description="Тип у напрямку source_id → target_id. near_synonym стосується двох конкретних значень.")
+    kind: Literal["synset", "sense"]
+    source_id: str
+    target_id: str
+    source_sense: str | None
+    target_sense: str | None
+    source_lemma: str | None
+    target_lemma: str | None
+    other: ConceptRef
+    direction: Literal["outgoing", "incoming"] = Field(description="Напрямок відносно запитаного поняття.")
+    status: str
+    restricted: bool
+    confidence_score: float | None
+    note: str | None
+
+
+class PendingRelation(Schema):
+    """Пропозиція, яку ще не додано до графа."""
+    id: int
+    kind: Literal["synset", "sense"]
+    rel_type: str
+    source_sense_id: str | None
+    target_pwn_id: str | None
+    target_synset_id: str | None
+    target_sense_id: str | None
+    target_lemma: str | None
+    target_pos: str | None
+    target_gloss: str | None
+    resolution_state: Literal["pending"]
+    resolution_reason: str | None
+    confidence_score: float | None
+    note: str | None
+
+
+class Alignment(Schema):
+    resource: Literal["pwn", "ili", "oewn", "wikidata"]
+    identifier: str
+    claim_id: str | None
+    status: Literal["active", "needs_scope_review", "derived"] = Field(description="Запис випуску, кандидат на перевірці або довідкове зіставлення за зовнішнім ідентифікатором.")
+    restricted: bool = Field(description="Аудит позначив межі відповідності як непевні, навіть якщо запис активний.")
+    via: str | None = Field(description="Ідентифікатор, за яким знайдено похідне посилання.")
+    words: list[str]
+    gloss: str | None
+    url: str | None
+    link_kind: Literal["record", "resource", "counterpart"] | None = Field(description="Запис, сторінка видання або запис у спорідненому англійському ворднеті.")
+    uk_wikipedia: str | None = None
+    en_wikipedia: str | None = None
+
+
+class DictionaryEntry(Schema):
+    """Збіг із заголовним словом словника. Значення омонімів можуть відрізнятися."""
+    source: Literal["sum", "ulif", "vesum"]
+    key: str
+    lemma: str
+    headword: str
+    gender: str | None
+    pos: str | None
+    url: str | None
+    link_kind: Literal["record", "lookup", "resource"]
+
+
+class Evidence(Schema):
+    """Джерело, враховане під час підготовки. Його роль може бути заперечною."""
+    id: int
+    source_name: str
+    source_key: str | None
+    source_table: str | None
+    source_record_id: str | None
+    source_resolution: str
+    role: str
+    field: str | None
+    detail: str | None
+    url: str | None
+    link_kind: Literal["record", "lookup", "resource"] | None
+
+
+class Hold(Schema):
+    reason: str
+    verdict: str | None = None
+    dimensions: dict[str, str] | None = None
+
+
+class Claim(Schema):
+    claim_id: str
+    verdict: str
+    rationale: str
+
+
+class Restriction(Claim):
+    dimension: str
+
+
+class Assessment(Schema):
+    dimension: str
+    verdict: str
+    rationale: str
+    claims: list[Claim]
+
+
+class Review(Schema):
+    status: str
+    holds: list[Hold]
+    assessments: list[Assessment]
+    claim_restrictions: list[Restriction]
+    scoped_restrictions: dict[str, str]
+
+
+class Detail(Summary, Navigation):
+    revision: str
+    pos: Literal["n"]
+    node_role: str
+    lexicalization_status: str
+    lexicalized: bool | None
+    artificial: bool
+    version: int
+    ili: str | None = Field(description="Лише явно вказаний міжмовний ідентифікатор поточної ревізії.")
+    confidence_score: float | None = Field(description="Оцінка в джерелі, без калібрування як імовірності.")
+    note: str | None
+    members: list[Member]
+    definitions: list[Definition]
+    examples: list[Example]
+    relations: list[Relation]
+    pending_relations: list[PendingRelation]
+    alignments: list[Alignment]
+    dictionary_entries: list[DictionaryEntry]
+    evidence: list[Evidence]
+    review: Review
+
+
+class Error(Schema):
+    detail: str
+
+
+class ValidationIssue(Schema):
+    loc: list[str | int]
+    msg: str
+    type: str
+
+
+class ValidationError(Schema):
+    detail: list[ValidationIssue]

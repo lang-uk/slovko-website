@@ -1,0 +1,60 @@
+import { BookOpen, FileText, GitBranch, Leaf, Network, ScanSearch, Sprout } from 'lucide-react';
+import { browse, concept, format, RequestState, SearchBox } from './common';
+
+function LeafExample() {
+  return <figure className="word-diagram">
+    <figcaption><span className="figure-symbol"><Network size={16} aria-hidden="true" /></span> Одне слово, два значення</figcaption>
+    <div className="diagram-inner">
+      <a className="diagram-word" href={browse({ q: 'лист' })}>лист</a>
+      <div className="fork" aria-hidden="true"><i /><i /></div>
+      <div className="diagram-senses">
+        <a href={concept('ukwn-13173519-n')}><Leaf aria-hidden="true" /><span><strong>листок</strong><small>орган рослини</small></span></a>
+        <a href={concept('ukwn-04195686-n')}><FileText aria-hidden="true" /><span><strong>аркуш</strong><small>плоский виріб</small></span></a>
+      </div>
+    </div>
+    <p>Оберіть значення, щоб відкрити поняття.</p>
+  </figure>;
+}
+
+export default function Home({ release }) {
+  const data = release.data;
+  const cards = data && [
+    { title: 'Усі поняття', count: data.stats.nodes, icon: BookOpen, url: browse(),
+      body: 'Повний покажчик іменникових значень.' },
+    { title: 'Від кореня', count: data.stats.connected, icon: Sprout, url: concept(data.root.id),
+      body: 'Почніть із «сутності» й переходьте до вужчих понять.' },
+    { title: 'Окремі гілки', count: data.stats.disconnected, icon: GitBranch, url: browse({ filter: 'disconnected' }),
+      body: 'Поняття, для яких ще немає перевіреного шляху до кореня.' },
+  ];
+  return <>
+    <section className="hero">
+      <div className="wrap hero-grid">
+        <div className="hero-copy">
+          <h1>Словник <span>значень</span></h1>
+          <p className="lead">Знайдіть український іменник, порівняйте його значення й простежте зв’язки між поняттями.</p>
+          <SearchBox hero />
+          <div className="suggest"><span>Спробуйте</span>
+            {['лист', 'сон', 'чай', 'робота'].map(q => <a key={q} href={browse({ q })}>{q}</a>)}
+          </div>
+        </div>
+        <LeafExample />
+      </div>
+    </section>
+    <div className="wrap home-lower">
+      <section aria-labelledby="browse-heading">
+        <h2 id="browse-heading">Перегляд словника</h2>
+        {cards ? <div className="entry-cards">{cards.map(({ title, count, url, icon: Icon, body }) =>
+          <a className="entry-card" key={title} href={url}>
+            <span className="card-top"><Icon strokeWidth={1.7} size={24} aria-hidden="true" /><strong>{format(count)} <small>понять</small></strong></span>
+            <h3>{title}</h3><p>{body}</p>
+          </a>)}</div> : <RequestState result={release} />}
+      </section>
+      <aside className="draft-note">
+        <ScanSearch size={23} aria-hidden="true" />
+        <div><strong>Дослідницька чернетка</strong>
+          <p>Слова й зв’язки переглянули мовні моделі. Набір ще потребує фахової перевірки.</p></div>
+        <a href="#/about">Про покриття й перевірку</a>
+      </aside>
+    </div>
+  </>;
+}
