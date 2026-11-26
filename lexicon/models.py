@@ -10,11 +10,12 @@ class Release(models.Model):
 class Synset(models.Model):
     """Compact list/search index. Large lexical records live in a separate table."""
     id = models.CharField(primary_key=True, max_length=100)
+    pos = models.CharField(max_length=1, default="n")
     label = models.TextField()
     label_kind = models.CharField(max_length=12)
     definition = models.TextField()
     lemmas = models.JSONField()
-    connected = models.BooleanField()
+    connected = models.BooleanField(null=True)
     depth = models.PositiveIntegerField(null=True)
     held = models.BooleanField()
     needs_review = models.BooleanField()

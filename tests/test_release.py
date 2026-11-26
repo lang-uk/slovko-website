@@ -1,7 +1,7 @@
 import json
 import os
 from graphlib import CycleError
-from collections import defaultdict
+from collections import Counter, defaultdict
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
@@ -57,7 +57,7 @@ class ReleaseTests(TestCase):
     @classmethod
     def setUpTestData(cls):
         # Use a new Django test DB. A missing release is a setup error, never an empty success.
-        import_release(EXPORTS, SOURCE)
+        import_release(EXPORTS, SOURCE, SOURCE / "experiments")
 
     def lookup(self, query="", **params):
         response = self.client.get(BASE + "/synsets", {"q": query, **params})
@@ -85,8 +85,9 @@ class ReleaseTests(TestCase):
                     expected_children[src].add(dst)
         audit = json.loads((EXPORTS.parent / "cohorts/022/receipt.json").read_text())["navigation"]
         connected = set(audit["connected_ids"])
-        self.assertSetEqual(set(Synset.objects.values_list("id", flat=True)), set(original))
-        for row in Synset.objects.select_related("record").iterator():
+        nouns = Synset.objects.filter(pos="n")
+        self.assertSetEqual(set(nouns.values_list("id", flat=True)), set(original))
+        for row in nouns.select_related("record").iterator():
             d = Detail.model_validate({**{k: getattr(row, k) for k in SUMMARY_FIELDS}, **row.record.payload})
             n = original[d.id]
             with self.subTest(concept=d.id):
@@ -118,7 +119,7 @@ class ReleaseTests(TestCase):
         stats = meta["stats"]
         self.assertEqual((stats["nodes"], stats["members"], stats["definitions"], stats["examples"]), (3500, 3793, 7213, 2634))
         for scope, total in {"all": 3500, "members": 3046, "empty": 454, "disconnected": 375, "connected": 3125, "held": 11, "review": 28}.items():
-            self.assertEqual(self.lookup(filter=scope, limit=1)["total"], total)
+            self.assertEqual(self.lookup(filter=scope, pos="n", limit=1)["total"], total)
         ids = []
         for offset in range(0, 375, 100):
             batch = self.lookup(filter="disconnected", offset=offset, limit=100)
@@ -173,9 +174,72 @@ class ReleaseTests(TestCase):
         self.assertTrue(all(r["restricted"] for r in held["alignments"]))
         self.assertFalse(any(r["status"] == "derived" for r in held["alignments"]))
 
+    def test_pilot_search_coverage_and_stable_identifiers(self):
+        meta = self.client.get(BASE + "/dataset").json()
+        self.assertEqual(self.lookup(limit=1)["total"], 3558)
+        expected = {"v": (39, 40, {"accepted": 27, "rejected": 8, "pending": 2}),
+                    "a": (19, 19, {"accepted": 9, "separate": 6, "pending": 1})}
+        self.assertEqual({p["pos"]: (p["concepts"], p["senses"], p["decisions"]) for p in meta["pilots"]}, expected)
+        for p in meta["pilots"]:
+            hits = self.lookup(pos=p["pos"], limit=100)
+            self.assertEqual(hits["total"], p["concepts"])
+            self.assertTrue(all(h["connected"] is None and h["pos"] == p["pos"] for h in hits["items"]))
+            self.assertEqual(self.lookup(pos=p["pos"], filter="disconnected")["total"], 0)
+        white = self.lookup("БІ́ЛИЙ", pos="a")
+        self.assertEqual(white["exact_total"], 2)
+        self.assertEqual({h["id"] for h in white["items"][:2]}, {"ukadj-white-colour", "ukadj-white-hair"})
+        self.assertEqual(self.lookup("шепотіти")["items"][0]["id"], "ukv40-ss-v12")
+        self.assertEqual(self.lookup("ukv40-s-v16")["items"][0]["id"], "ukv40-ss-v11")
+        self.assertEqual(self.lookup("i2223", pos="a")["items"][0]["id"], "ukadj-white-colour")
+
+    def test_pilot_cards_preserve_readings_case_endpoints_and_directions(self):
+        for pos, expected_edges in (("v", 52), ("a", 18)):
+            ids = [h["id"] for h in self.lookup(pos=pos, limit=100)["items"]]
+            cards = {key: self.detail(key) for key in ids}
+            seen = Counter()
+            for card in cards.values():
+                self.assertEqual(card["root_path"], [])
+                self.assertTrue(all(r["evidence"] for r in card["readings"]))
+                accepted = {c["id"] for c in card["decisions"] if c["status"] == "accepted"}
+                for e in card["relations"]:
+                    self.assertIn(e["case_id"], accepted)
+                    self.assertIn(e["local_sense"], {r["id"] for r in card["readings"]})
+                    other = e["other"]
+                    self.assertIn((other["sense_id"], other["lemma"]),
+                                  {(r["id"], r["lemma"]) for r in cards[other["concept_id"]]["readings"]})
+                    seen[e["case_id"]] += 1
+            self.assertEqual(sum(seen.values()), expected_edges)
+            self.assertEqual(set(seen.values()), {2})
+        written = self.detail("ukv40-ss-v19")
+        self.assertEqual({e["source"] for e in written["dictionary_entries"]}, {"sum", "vesum", "ulif"})
+        self.assertTrue(all(e["pos"] == "verb" for e in written["dictionary_entries"] if e["source"] != "sum"))
+        self.assertEqual((written["readings"][0]["aspect"], written["relations"][0]["type"]),
+                         ("imperfective", "simple_aspect_ip"))
+        self.assertEqual(self.detail(written["relations"][0]["other"]["concept_id"])["readings"][0]["aspect"], "perfective")
+        speech = self.detail("ukv40-ss-v11")
+        self.assertEqual(speech["lemmas"], ["говорити", "казати"])
+        self.assertTrue(all(e["local_sense"] == "ukv40-s-v11" for e in speech["relations"]))
+        whisper = self.detail("ukv40-ss-v12")
+        self.assertEqual((whisper["relations"][0]["type"], whisper["relations"][0]["category"]), ("hypernym", "troponymy"))
+        self.assertEqual(self.detail(whisper["id"], "/navigation")["parents"][0]["id"], speech["id"])
+        self.assertEqual(self.detail("ukv40-ss-v35")["relations"][0]["type"], "onset_of")
+        snow = self.detail("ukadj-snow-white")
+        self.assertEqual(snow["readings"][0]["reference"]["ili"], "i2215")
+        english = snow["readings"][0]["reference"]["related_records"]
+        self.assertTrue(any(e["resource"] == "oewn" and e["via"] == "i2215" for e in english))
+        white = self.detail("ukadj-white-colour")
+        self.assertTrue(all(e["pos"] == "adj" for e in white["dictionary_entries"] if e["source"] != "sum"))
+        head = next(e for e in snow["relations"] if e["type"] == "similar")
+        self.assertEqual((head["direction"], head["other"]["lemma"]), ("outgoing", "ахроматичний"))
+        self.assertEqual(self.detail(head["other"]["concept_id"])["relations"][0]["direction"], "incoming")
+        icy = self.detail("ukadj-icy-feeling")
+        self.assertTrue(icy["needs_review"])
+        self.assertFalse(icy["relations"])
+        self.assertIn("pending", {c["status"] for c in icy["decisions"]})
+
     def test_read_only_api_paging_errors_and_openapi(self):
-        self.assertEqual(self.lookup(offset=3500)["items"], [])
-        for params in [{"limit": 0}, {"limit": 101}, {"offset": -1}, {"filter": "unknown"}, {"q": "a" * 201}]:
+        self.assertEqual(self.lookup(offset=3558)["items"], [])
+        for params in [{"limit": 0}, {"limit": 101}, {"offset": -1}, {"filter": "unknown"}, {"pos": "other"}, {"q": "a" * 201}]:
             self.assertEqual(self.client.get(BASE + "/synsets", params).status_code, 422)
         self.assertEqual(self.client.get(BASE + "/synsets/unknown").status_code, 404)
         self.assertEqual(self.client.post(BASE + "/synsets").status_code, 405)
@@ -184,6 +248,8 @@ class ReleaseTests(TestCase):
         self.assertEqual(set(nav), {"parents", "children", "root_path"})
         schema = self.client.get(BASE + "/openapi.json").json()
         operations = [op for path in schema["paths"].values() for op in path.values()]
+        detail_schema = schema["paths"]["/api/v1/synsets/{concept_id}"]["get"]["responses"]["200"]["content"]["application/json"]["schema"]
+        self.assertEqual(set(detail_schema["discriminator"]["mapping"]), {"n", "v", "a"})
         self.assertEqual({op["operationId"] for op in operations}, {"getDataset", "searchSynsets", "getSynset", "getNavigation"})
         self.assertTrue(all(op.get("description") and op.get("summary") for op in operations))
         self.assertContains(self.client.get(BASE + "/docs"), "/static/ninja/swagger-ui-bundle.js")
@@ -200,7 +266,7 @@ class ReleaseTests(TestCase):
              patch.object(Release.objects, "create", side_effect=RuntimeError("interrupted")):
             with self.assertRaisesRegex(RuntimeError, "interrupted"):
                 import_release(EXPORTS)
-        self.assertEqual(Synset.objects.count(), 3500)
+        self.assertEqual(Synset.objects.count(), 3558)
         self.assertEqual(self.detail(ROOT)["label"], "сутність")
         self.assertEqual(Release.objects.get().metadata, before)
 

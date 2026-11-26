@@ -1,6 +1,6 @@
 """Public v1 contract, shared by response validation and OpenAPI."""
 from datetime import datetime
-from typing import Literal
+from typing import Annotated, Literal
 
 from ninja import Field, Schema
 
@@ -12,9 +12,10 @@ class ConceptRef(Schema):
 
 
 class Summary(ConceptRef):
+    pos: Literal["n", "v", "a"] = Field(description="n — іменник, v — дієслово з пілоту, a — прикметник із пілоту.")
     definition: str
     lemmas: list[str] = Field(description="Прийняті слова саме для цього значення. Порожній список означає, що слово ще не дібрали.")
-    connected: bool = Field(description="Є шлях до основного кореня за збереженими українськими зв’язками.")
+    connected: bool | None = Field(description="Для іменника — чи підтверджено шлях до кореня. Для пілотів — null.")
     held: bool = Field(description="Є успадковане застереження аудиту до поняття.")
     needs_review: bool = Field(description="Застереження, обмеження щодо твердження або невирішене питання в записі.")
 
@@ -49,6 +50,16 @@ class Counts(Schema):
     needs_review: int
 
 
+class PilotCoverage(Schema):
+    pos: Literal["v", "a"]
+    revision: str
+    concepts: int
+    senses: int = Field(description="Кількість окремих значень слів у пілоті.")
+    decisions: dict[Literal["accepted", "rejected", "separate", "pending"], int] = Field(description="Кількість перевірених пар за результатом, кожну пару пораховано один раз.")
+    review: Literal["model_reviewed"]
+    source_sha256: dict[str, str]
+
+
 class Dataset(Schema):
     revision: str
     exported_at: datetime
@@ -59,7 +70,8 @@ class Dataset(Schema):
     rights_review: Literal["deferred"]
     expert_gold: bool = Field(description="Чи має випуск статус експертного еталона.")
     root: ConceptRef
-    stats: Counts
+    stats: Counts = Field(description="Покриття основного іменникового випуску.")
+    pilots: list[PilotCoverage] = Field(default_factory=list, description="Окремі дослідні вибірки, встановлені для спільного пошуку.")
     resource_coverage: dict[str, int] = Field(description="Кількість понять із відповідником PWN, ILI, OEWN або Wikidata, включно з кандидатними.")
     dictionary_coverage: dict[str, int] = Field(description="Кількість понять, для яких знайдено хоча б один заголовок у відповідному українському словнику.")
 
@@ -240,6 +252,108 @@ class Detail(Summary, Navigation):
     dictionary_entries: list[DictionaryEntry]
     evidence: list[Evidence]
     review: Review
+
+
+class PilotCitation(Schema):
+    source: Literal["sum", "ukwikt", "mph", "pol"]
+    key: dict[str, str | int]
+    line: int
+    selector: str = Field(description="JSON Pointer до точного місця у словниковому записі.")
+    text: str | None
+    url: str | None
+    example: str | None = None
+    attribution: str | None = None
+    example_selector: str | None = None
+
+
+class CaseCitation(PilotCitation):
+    value: str | dict[str, str]
+    role: str
+
+
+class EnglishReference(Schema):
+    """Англійський запис для структурного порівняння прикметників."""
+    id: str
+    ili: str
+    lemmas: list[str]
+    definition: str
+    related_records: list[Alignment] = Field(default_factory=list, description="Записи OEWN та Wikidata, знайдені за PWN чи ILI саме англійського значення.")
+
+
+class PilotGrammar(Schema):
+    id: int
+    line: int
+    stressed_lemma: str
+    description: str
+    pos_code: str
+
+
+class PilotFrequency(Schema):
+    """Частота леми в UberText охоплює всі її значення."""
+    lemma: str
+    pos: str
+    line: int
+    count: int
+    doc_count: int
+    doc_frequency: float
+    freq_by_pos: float
+    freq_in_corpus: float
+
+
+class PilotReading(Schema):
+    id: str
+    entry_id: str | None = None
+    lemma: str
+    definition: str
+    aspect: Literal["imperfective", "perfective"] | None = None
+    domain: str | None = None
+    evidence: list[PilotCitation]
+    grammar: PilotGrammar | None = None
+    corpus: PilotFrequency | None = None
+    reference: EnglishReference | None = None
+
+
+class PilotEndpoint(Schema):
+    concept_id: str = Field(description="Сталий ID картки для переходу.")
+    sense_id: str = Field(description="Конкретне значення слова, якого стосується порівняння.")
+    lemma: str
+
+
+class PilotRelation(Schema):
+    case_id: str
+    type: Literal["hypernym", "hyponym", "simple_aspect_ip", "simple_aspect_pi", "aspect_pair_ip",
+                  "aspect_pair_pi", "onset_of", "has_onset", "near_synonym", "antonym", "similar"]
+    category: Literal["troponymy", "hypernym", "aspect", "phase", "adjective"]
+    direction: Literal["outgoing", "incoming"] = Field(description="Відносно цієї картки. Для similar напрямок у джерелі веде від залежного прикметника до основного.")
+    local_sense: str
+    other: PilotEndpoint
+
+
+class PilotDecision(Schema):
+    id: str
+    status: Literal["accepted", "rejected", "pending", "separate"]
+    classification: str
+    left: PilotEndpoint
+    right: PilotEndpoint
+    reason: str | None = Field(None, description="Підсумкове пояснення для прикметникової пари.")
+    probe: str | None = Field(None, description="Спеціально складений приклад для перевірки прикметникової пари.")
+    domain: str | None = None
+    review_note: str | None = Field(None, description="Україномовний коментар другого рецензента дієслівної пари.")
+    resolution: str | None = Field(None, description="Остаточне рішення щодо дієслівної пари мовою джерела.")
+    evidence: list[CaseCitation] = Field(default_factory=list)
+
+
+class PilotDetail(Summary, Navigation):
+    revision: str
+    pos: Literal["v", "a"]
+    connected: None
+    readings: list[PilotReading]
+    dictionary_entries: list[DictionaryEntry] = Field(default_factory=list, description="Збіги словникових заголовків. Для ВЕСУМ та УЛІФ також збігається частина мови.")
+    relations: list[PilotRelation] = Field(description="Лише прийняті зв’язки пілоту. Спільне дієслівне поняття має два записи в readings.")
+    decisions: list[PilotDecision] = Field(description="Усі перевірені пари за участю значень цієї картки, включно з відкладеними та відхиленими.")
+
+
+ConceptDetail = Annotated[Detail | PilotDetail, Field(discriminator="pos")]
 
 
 class Error(Schema):

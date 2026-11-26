@@ -1,5 +1,5 @@
 import { BookOpen, FileText, GitBranch, Leaf, Network, ScanSearch, Sprout } from 'lucide-react';
-import { browse, concept, format, RequestState, SearchBox } from './common';
+import { browse, concept, conceptCount, format, partsOfSpeech, RequestState, SearchBox } from './common';
 
 function LeafExample() {
   return <figure className="word-diagram">
@@ -19,11 +19,11 @@ function LeafExample() {
 export default function Home({ release }) {
   const data = release.data;
   const cards = data && [
-    { title: 'Усі поняття', count: data.stats.nodes, icon: BookOpen, url: browse(),
+    { title: 'Іменники', count: data.stats.nodes, icon: BookOpen, url: browse({ pos: 'n' }),
       body: 'Повний покажчик іменникових значень.' },
     { title: 'Від кореня', count: data.stats.connected, icon: Sprout, url: concept(data.root.id),
       body: 'Почніть із «сутності» й переходьте до вужчих понять.' },
-    { title: 'Окремі гілки', count: data.stats.disconnected, icon: GitBranch, url: browse({ filter: 'disconnected' }),
+    { title: 'Окремі гілки', count: data.stats.disconnected, icon: GitBranch, url: browse({ pos: 'n', filter: 'disconnected' }),
       body: 'Поняття, для яких ще немає перевіреного шляху до кореня.' },
   ];
   return <>
@@ -31,10 +31,10 @@ export default function Home({ release }) {
       <div className="wrap hero-grid">
         <div className="hero-copy">
           <h1>Словник <span>значень</span></h1>
-          <p className="lead">Знайдіть український іменник, порівняйте його значення й простежте зв’язки між поняттями.</p>
+          <p className="lead">Знайдіть українське слово, порівняйте його значення й простежте зв’язки між поняттями.</p>
           <SearchBox hero />
           <div className="suggest"><span>Спробуйте</span>
-            {['лист', 'сон', 'чай', 'робота'].map(q => <a key={q} href={browse({ q })}>{q}</a>)}
+            {['лист', 'чай', ...(data?.pilots?.length ? ['писати', 'білий'] : ['сон', 'робота'])].map(q => <a key={q} href={browse({ q })}>{q}</a>)}
           </div>
         </div>
         <LeafExample />
@@ -48,6 +48,10 @@ export default function Home({ release }) {
             <span className="card-top"><Icon strokeWidth={1.7} size={24} aria-hidden="true" /><strong>{format(count)} <small>понять</small></strong></span>
             <h3>{title}</h3><p>{body}</p>
           </a>)}</div> : <RequestState result={release} />}
+        {data?.pilots?.length > 0 && <div className="pilot-strip">
+          <strong>Пілотні добірки</strong>
+          {data.pilots.map(p => <a key={p.pos} href={browse({ pos: p.pos })}>{partsOfSpeech[p.pos]} <span>· {conceptCount(p.concepts)}</span></a>)}
+        </div>}
       </section>
       <aside className="draft-note">
         <ScanSearch size={23} aria-hidden="true" />

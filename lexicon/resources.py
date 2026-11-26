@@ -21,6 +21,8 @@ INPUTS = {
     "vesum": ("sources/vesum/parsed/vesum.jsonl.bz2", "54c5f1e23679df7c1ad2d97aa60da15e0116eba8d5b8470eeb1c1b19aabd55be"),
 }
 OEWN_HASH = "cd8bd8990d5686eef37742adc2fb2b7a0eda5c1dbccafb5383d4a0c7e4ce5fae"
+OEWN_ADJ_HASH = "ad5a6e3cfee8b3d50c896e6bd9a6fd6882de8e11fc72bb02012ebe5e17f1d6e2"
+DICTIONARY_POS = {"n": "noun", "v": "verb", "a": "adj"}
 
 
 def web_url(value):
@@ -79,7 +81,7 @@ class ResourceIndex:
         self.versions = {}
 
     @classmethod
-    def load(cls, root, nodes):
+    def load(cls, root, nodes, pilot_cards=()):
         index = cls()
         if root is None:
             return index
@@ -87,25 +89,23 @@ class ResourceIndex:
         index.versions = {name: digest for name, (_, digest) in INPUTS.items()}
         pwn_ids = {ref["ref_value"] for node in nodes for ref in node["cross_refs"]}
         ilis = {node["ili"] for node in nodes if node["ili"]}
+        wanted = {(normalize(m["lexical_entry"]["lemma"]), "noun") for n in nodes for m in n["members"]}
+        for card in pilot_cards:
+            for reading in card["readings"]:
+                wanted.add((normalize(reading["lemma"]), DICTIONARY_POS[card["pos"]]))
+                if ref := reading.get("reference"):
+                    pwn_ids.add(ref["id"])
+                    ilis.add(ref["ili"])
         with paths["pwn"].open(encoding="utf-8") as stream:
             for line in stream:
                 pwn = json.loads(line)
                 if pwn["id"] in pwn_ids:
                     index.pwn[pwn["id"]] = pwn
         # YAML IDs belong to OEWN. Only an explicit ILI relates the two releases.
-        noun_files = sorted((root / "_ext/english-wordnet/src/yaml").glob("noun.*.yaml"))
-        digest = hashlib.sha256()
         wanted_ilis = ilis | {p.get("ili") for p in index.pwn.values()}
-        for path in noun_files:
-            source = path.read_bytes()
-            digest.update(path.name.encode() + b"\0" + source)
-            loader = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
-            for key, entry in yaml.load(source, Loader=loader).items():
-                if entry.get("ili") in wanted_ilis and entry.get("ili"):
-                    index.oewn[entry["ili"]].append({"id": "oewn-" + key, **take(entry, "members definition wikidata")})
-        if digest.hexdigest() != OEWN_HASH:
-            raise ValueError("Unexpected Open English WordNet noun snapshot")
-        index.versions["oewn"] = OEWN_HASH
+        index.load_oewn(root, "noun", "oewn", OEWN_HASH, wanted_ilis)
+        if pilot_cards:
+            index.load_oewn(root, "adj", "oewn_adjectives", OEWN_ADJ_HASH, wanted_ilis)
         with paths["wikidata"].open(encoding="utf-8") as stream:
             for line in stream:
                 item = json.loads(line)
@@ -114,21 +114,46 @@ class ResourceIndex:
                 key = "omw-en31-" + item.get("pwn_id", "")
                 if key in pwn_ids:
                     index.wikidata[key].append(item)
-        lemmas = {normalize(m["lexical_entry"]["lemma"]) for n in nodes for m in n["members"]}
+        lemmas = {lemma for lemma, _ in wanted}
         for name in ("sum", "vesum", "ulif"):
             with bz2.open(paths[name], "rt", encoding="utf-8") as stream:
                 for line in stream:
                     entry = json.loads(line)
                     lemma = normalize(entry["lemma"])
-                    if lemma not in lemmas or (name != "sum" and entry.get("pos") != "noun"):
+                    pos = None if name == "sum" else entry.get("pos")
+                    if lemma not in lemmas or (name != "sum" and (lemma, pos) not in wanted):
                         continue
-                    key = str(entry["word_id"]) if name == "sum" else entry["lemma"] + "_noun"
+                    key = str(entry["word_id"]) if name == "sum" else entry["lemma"] + "_" + pos
                     url, kind = source_link(name, key)
-                    index.dictionary[lemma].append({
+                    index.dictionary[lemma, pos].append({
                         "source": name, "key": key, "headword": entry.get("headword", entry["lemma"]),
                         "gender": entry.get("gender"), "pos": entry.get("pos"), "url": url, "link_kind": kind,
                     })
         return index
+
+    def load_oewn(self, root, pos, name, expected_digest, wanted_ilis):
+        digest = hashlib.sha256()
+        for path in sorted((root / "_ext/english-wordnet/src/yaml").glob(pos + ".*.yaml")):
+            source = path.read_bytes()
+            digest.update(path.name.encode() + b"\0" + source)
+            loader = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+            for key, entry in yaml.load(source, Loader=loader).items():
+                if entry.get("ili") and entry["ili"] in wanted_ilis:
+                    self.oewn[entry["ili"]].append({"id": "oewn-" + key, **take(entry, "members definition wikidata")})
+        if digest.hexdigest() != expected_digest:
+            raise ValueError(f"Unexpected Open English WordNet {pos} snapshot")
+        self.versions[name] = expected_digest
+
+    def dictionary_entries(self, lemmas, pos):
+        return [
+            {"lemma": lemma, **entry} for lemma in dict.fromkeys(lemmas)
+            for part in (None, DICTIONARY_POS[pos]) for entry in self.dictionary[normalize(lemma), part]
+        ]
+
+    def add_pwn_wikidata(self, wiki_by_id, key, ili):
+        for item in self.wikidata[key]:
+            if not item.get("ili") or item["ili"] == ili:
+                wiki_by_id[item["qid"]] = (item, key)
 
     def alignments(self, node, restrictions):
         links = []
@@ -154,9 +179,7 @@ class ResourceIndex:
                 "url": url, "link_kind": link_kind, "words": pwn.get("lemmas", []), "gloss": pwn.get("definition"),
             })
             if ref["resolution_status"] == "active" and not restricted and not global_hold:
-                for item in self.wikidata[key]:
-                    if not item.get("ili") or item["ili"] == pwn.get("ili"):
-                        wiki_by_id[item["qid"]] = (item, key)
+                self.add_pwn_wikidata(wiki_by_id, key, pwn.get("ili"))
         if ili:
             claim = "alignment:ili:" + node["id"]
             restricted = claim in restrictions
@@ -165,21 +188,27 @@ class ResourceIndex:
                 "status": "active", "restricted": restricted,
                 "url": "https://globalwordnet.github.io/cili/" + ili, "link_kind": "record", "words": [], "gloss": None,
             })
-            if not restricted and not global_hold:
-                for entry in self.oewn[ili]:
-                    key = entry["id"]
-                    links.append({
-                        "resource": "oewn", "identifier": key, "via": ili, "claim_id": None,
-                        "status": "derived", "restricted": False, "url": "https://en-word.net/id/" + key,
-                        "link_kind": "record", "words": entry["members"], "gloss": " ".join(entry["definition"]),
-                    })
-                    qids = entry["wikidata"] or []
-                    if isinstance(qids, str):
-                        qids = [qids]
-                    for qid in qids:
-                        wiki_by_id.setdefault(qid, ({"qid": qid}, key))
-                for item in self.wikidata[ili]:
-                    wiki_by_id[item["qid"]] = (item, ili)
+            if restricted or global_hold:
+                ili = None
+        return links + self.related_records(ili, wiki_by_id)
+
+    def related_records(self, ili, wiki_by_id):
+        links = []
+        if ili:
+            for entry in self.oewn[ili]:
+                key = entry["id"]
+                links.append({
+                    "resource": "oewn", "identifier": key, "via": ili, "claim_id": None,
+                    "status": "derived", "restricted": False, "url": "https://en-word.net/id/" + key,
+                    "link_kind": "record", "words": entry["members"], "gloss": " ".join(entry["definition"]),
+                })
+                qids = entry["wikidata"] or []
+                if isinstance(qids, str):
+                    qids = [qids]
+                for qid in qids:
+                    wiki_by_id.setdefault(qid, ({"qid": qid}, key))
+            for item in self.wikidata[ili]:
+                wiki_by_id[item["qid"]] = (item, ili)
         for qid, (item, via) in sorted(wiki_by_id.items()):
             url, kind = source_link("wikidata", qid)
             links.append({

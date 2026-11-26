@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { BookOpen, ChevronDown, ChevronLeft, ChevronRight, Copy, FileJson, GitBranch, Link2 } from 'lucide-react';
-import { browse, concept, RequestState, ROOT_API, sourceNames, statuses, Tags, useJson } from './common';
+import { browse, concept, DictionaryLinks, linkKinds, RequestState, ROOT_API, sourceNames, statuses, Tags, useJson } from './common';
+import PilotCard from './PilotCard';
 
 const origins = { attested: 'Засвідчений приклад', adapted: 'Адаптований приклад', constructed: 'Створений приклад' };
 const dimensions = {
@@ -19,7 +20,6 @@ const relationNames = {
   instance_hypernym: ['Клас для цього об’єкта'], instance_hyponym: ['Окремий об’єкт цього класу'],
 };
 const hierarchyTypes = new Set(['hypernym', 'hyponym', 'instance_hypernym', 'instance_hyponym']);
-const linkKinds = { record: 'стаття', lookup: 'пошук слова', resource: 'сторінка ресурсу', counterpart: 'запис в Open English WordNet' };
 
 function Fold({ title, count, children }) {
   return <details className="fold"><summary><span>{title}{count != null && <small>{count}</small>}</span>
@@ -115,16 +115,7 @@ function Alignments({ node }) {
 
 function Sources({ node }) {
   return <>
-    {node.dictionary_entries.length > 0 && <section className="detail-block">
-      <h2>Слова у словниках</h2><p className="muted">Збіги за написанням слова. В одній статті може бути кілька значень.</p>
-      {node.lemmas.map(lemma => {
-        const all = node.dictionary_entries.filter(e => e.lemma === lemma);
-        const entries = [...new Map(all.map(e => [e.source + e.key, e])).values()];
-        return entries.length > 0 && <div className="dict-line" key={lemma}><strong>{lemma}</strong>
-          <div className="source-links">{entries.map(e => <a href={e.url} key={e.source + e.key} rel="noreferrer">
-            {sourceNames[e.source]} · {e.source === 'sum' ? e.key : linkKinds[e.link_kind]}</a>)}</div></div>;
-      })}
-    </section>}
+    <DictionaryLinks node={node} />
     {node.evidence.length > 0 && <Fold title="Джерела, враховані під час перевірки" count={node.evidence.length}>
       <p>Матеріали могли підтвердити значення або допомогти відхилити відповідник. Роль і коментар наведено мовою джерела.</p>
       <ul className="plain-list">{node.evidence.map(e => <li key={e.id}>
@@ -157,11 +148,13 @@ export default function Concept({ route }) {
   useEffect(() => {
     if (node) document.title = (node.label_kind === 'lemma' ? node.label : 'Поняття ' + node.id) + ' · Словко';
   }, [node]);
-  const context = { q: route.q, filter: route.filter, offset: route.offset };
-  const rest = node?.definitions.filter(d => d.source_sense_id || d.text !== node.definition);
+  const context = { q: route.q, pos: route.pos, filter: route.filter, offset: route.offset };
+  const rest = node?.definitions?.filter(d => d.source_sense_id || d.text !== node.definition);
   return <div className="wrap inner-page concept-page">
     <a className="back" href={browse(context)}><ChevronLeft size={16} />{route.q ? 'До результатів пошуку' : 'До покажчика'}</a>
-    {!node ? <RequestState result={result} /> : <div className="concept-layout">
+    {!node ? <RequestState result={result} /> : node.pos !== 'n' ?
+      <PilotCard node={node} context={context} permalink={<Permalink key={node.id} id={node.id} />} /> :
+      <div className="concept-layout">
       <header className="concept-heading">
         <span className="part-of-speech"><BookOpen size={15} />Іменникове поняття</span>
         <h1>{node.label_kind === 'lemma' ? node.label : 'Поняття за описом'}</h1>
@@ -171,7 +164,7 @@ export default function Concept({ route }) {
         <p className="definition">{node.definition}</p>
         <h2 className="member-title">Слова в цьому значенні</h2>
         {node.members.length ? <div className="member-list">{node.members.map(m =>
-          <a key={m.id} href={browse({ q: m.lemma })}>{m.lemma}{m.labels.length > 0 && <small>{m.labels.join(', ')}</small>}
+          <a key={m.id} href={browse({ q: m.lemma, pos: route.pos })}>{m.lemma}{m.labels.length > 0 && <small>{m.labels.join(', ')}</small>}
             {m.status !== 'reviewed' && <small>{statuses[m.status] || m.status}</small>}</a>)}</div> :
           <p className="muted">Для цього опису ще не дібрали українського слова.</p>}
       </header>

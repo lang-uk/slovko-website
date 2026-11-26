@@ -1,7 +1,8 @@
 import { ChevronRight, SlidersHorizontal } from 'lucide-react';
-import { browse, concept, conceptCount, counted, filters, format, RequestState, SearchBox, Tags, useJson } from './common';
+import { browse, concept, conceptCount, counted, filters, format, partsOfSpeech, RequestState, SearchBox, Tags, useJson } from './common';
 
 const PAGE_SIZE = 20;
+const nounFilters = new Set(['connected', 'disconnected', 'empty', 'held']);
 
 function ResultsGroup({ title, items, route }) {
   if (!items.length) return null;
@@ -34,8 +35,8 @@ function Pager({ data, route }) {
 }
 
 export default function Browse({ route }) {
-  const { q, filter, offset } = route;
-  const params = new URLSearchParams({ q, filter, limit: PAGE_SIZE, offset });
+  const { q, filter, pos, offset } = route;
+  const params = new URLSearchParams({ q, filter, pos, limit: PAGE_SIZE, offset });
   const result = useJson('/synsets?' + params);
   const data = result.data;
   const exact = data?.items.filter(item => item.exact_lemmas.length);
@@ -43,19 +44,29 @@ export default function Browse({ route }) {
   return <div className="wrap inner-page browse-page">
     <p className="crumb"><a href="#/">Словко</a><span>/</span>Покажчик</p>
     <h1>{q ? 'Результати пошуку' : 'Покажчик понять'}</h1>
-    <SearchBox key={q} initial={q} filter={filter} />
+    <SearchBox key={q} initial={q} filter={filter} pos={pos} />
     <div className="filter-bar">
-      <label htmlFor="filter"><SlidersHorizontal size={17} aria-hidden="true" />Показати</label>
-      <select id="filter" value={filter} onChange={e => { location.hash = browse({ q, filter: e.target.value }); }}>
-        {Object.entries(filters).map(([value, name]) => <option key={value} value={value}>{name}</option>)}
-      </select>
+      <div className="filter-field"><label htmlFor="pos">Частина мови</label>
+        <select id="pos" value={pos} onChange={e => {
+          const next = e.target.value;
+          location.hash = browse({ q, pos: next, filter: ['v', 'a'].includes(next) && nounFilters.has(filter) ? 'all' : filter });
+        }}>
+          {Object.entries(partsOfSpeech).map(([value, name]) => <option key={value} value={value}>{name}</option>)}
+        </select>
+      </div>
+      <div className="filter-field"><label htmlFor="filter"><SlidersHorizontal size={15} aria-hidden="true" />Показати</label>
+        <select id="filter" value={filter} onChange={e => { location.hash = browse({ q, pos, filter: e.target.value }); }}>
+          {Object.entries(filters).map(([value, name]) => <option key={value} value={value}
+            disabled={['v', 'a'].includes(pos) && nounFilters.has(value)}>{name}</option>)}
+        </select>
+      </div>
       {data && <span className="result-count" role="status">{conceptCount(data.total)}</span>}
     </div>
     {filter === 'disconnected' && <p className="context-note">Ці поняття доступні в пошуку. Усередині окремої гілки можна переходити за наявними зв’язками.</p>}
     {!data ? <RequestState result={result} /> : !data.items.length ? <div className="empty-state">
       <h2>{data.total ? 'На цій сторінці немає понять' : 'Збігів не знайдено'}</h2>
       <p>{data.total ? 'Поверніться до початку списку.' : 'Спробуйте інше слово, його частину або змініть фільтр.'}</p>
-      <a className="btn" href={browse(data.total ? { q, filter } : {})}>{data.total ? 'Перша сторінка' : 'Усі поняття'}</a>
+      <a className="btn" href={browse(data.total ? { q, filter, pos } : {})}>{data.total ? 'Перша сторінка' : 'Усі поняття'}</a>
     </div> : <>
       {exact.length > 0 && <ResultsGroup title={'«' + q + '» · ' + counted(data.exact_total, 'значення', 'значення', 'значень')} items={exact} route={route} />}
       <ResultsGroup title={q ? (data.exact_total ? 'Інші збіги' : 'Збіги в описах, частинах слів та ID') : filters[filter]} items={other} route={route} />

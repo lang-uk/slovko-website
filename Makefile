@@ -16,7 +16,7 @@ frontend:
 
 import:
 	uv run --frozen manage.py migrate
-	uv run --frozen manage.py import_slovko "$(SLOVKO_EXPORTS)" --resources-root "$(SLOVKO_ROOT)"
+	uv run --frozen manage.py import_slovko "$(SLOVKO_EXPORTS)" --resources-root "$(SLOVKO_ROOT)" --pilots-root "$(SLOVKO_ROOT)/experiments"
 
 preview:
 	uv run --frozen manage.py runserver 127.0.0.1:$(PORT) --noreload

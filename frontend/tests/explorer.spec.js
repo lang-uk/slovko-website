@@ -46,8 +46,8 @@ test('disconnected concepts remain searchable with local parents and no invented
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Поняття за описом');
   await expect(page.getByText('Для цього опису ще не дібрали українського слова.')).toBeVisible();
   await page.getByRole('link', { name: 'До результатів пошуку' }).click();
-  await expect(page.getByRole('combobox')).toHaveValue('disconnected');
-  await page.getByRole('combobox').selectOption('all');
+  await expect(page.getByRole('combobox', { name: 'Показати' })).toHaveValue('disconnected');
+  await page.getByRole('combobox', { name: 'Показати' }).selectOption('all');
   await expect(page.getByRole('heading', { name: '«робота» · 5 значень' })).toBeVisible();
 });
 
@@ -105,4 +105,50 @@ test('API documentation and the client work with local resources only', async ({
   await expect(page.getByRole('heading', { name: /Словко · API/ })).toBeVisible();
   await expect(page.locator('.opblock-get')).toHaveCount(4);
   expect(external).toEqual([]);
+});
+
+test('find verbs in shared search, follow aspect and manner, and retain the search filter', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('link', { name: 'писати', exact: true }).click();
+  const pos = page.getByRole('combobox', { name: 'Частина мови' });
+  await expect(pos).toHaveValue('all');
+  await pos.selectOption('v');
+  const exact = page.getByRole('region', { name: '«писати» · 1 значення' });
+  await expect(exact).toContainText('Пілот');
+  await exact.getByRole('link').click();
+  await expect(page.getByRole('heading', { name: 'Видова пара' })).toBeVisible();
+  await expect(page.getByText('Недоконаний вид')).toBeVisible();
+  await expect(page.locator('.source-links').getByRole('link', { name: /ВЕСУМ/ })).toBeVisible();
+  await page.getByRole('complementary').getByRole('link', { name: 'написати' }).click();
+  await page.reload();
+  await expect(page.getByText('Доконаний вид', { exact: true })).toBeVisible();
+  await page.getByRole('link', { name: 'До результатів пошуку' }).click();
+  await expect(pos).toHaveValue('v');
+  await page.getByRole('textbox').fill('шепотіти');
+  await page.getByRole('textbox').press('Enter');
+  await page.getByRole('region', { name: '«шепотіти» · 1 значення' }).getByRole('link').click();
+  await expect(page.getByRole('heading', { name: 'Спосіб дії', exact: true })).toBeVisible();
+  await page.getByRole('complementary').getByRole('link', { name: 'говорити' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('говорити');
+  await expect(page.getByRole('heading', { name: 'Способи виконання дії' })).toBeVisible();
+});
+
+test('distinguish adjective readings, follow a contrast, and keep a held pair out of the graph', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('link', { name: /Прикметники.*19 понять/ }).click();
+  await expect(page.getByRole('status')).toHaveText('19 понять');
+  await page.getByRole('textbox').fill('білий');
+  await page.getByRole('textbox').press('Enter');
+  const white = page.getByRole('region', { name: '«білий» · 2 значення' });
+  await expect(white.getByRole('link')).toHaveCount(2);
+  await white.getByRole('link', { name: /колір крейди/ }).click();
+  await expect(page.getByRole('heading', { name: 'Близькі значення' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Протиставлення' })).toBeVisible();
+  await expect(page.getByRole('link', { name: /Open English WordNet/ })).toBeVisible();
+  await page.getByRole('complementary').getByRole('link', { name: 'чорний' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('чорний');
+  await page.goto('/#/concept/ukadj-icy-feeling');
+  await expect(page.getByRole('complementary').getByRole('link')).toHaveCount(0);
+  await page.locator('summary').filter({ hasText: 'Перевірені пари' }).click();
+  await expect(page.getByText('На перевірці', { exact: true })).toBeVisible();
 });

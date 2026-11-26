@@ -1,0 +1,186 @@
+"""Project the two frozen sense pilots without attaching them to the noun root."""
+import json
+from collections import Counter, defaultdict
+
+from .models import Synset, SynsetDetail
+from .resources import source_link
+from .search import index_fields
+from .sources import check_file
+
+VERBS = "verb40_20261125"
+ADJECTIVES = "adj_clusters_20261125"
+INPUTS = {
+    VERBS: {
+        "graph.jsonl": "f714c0537fbd8508ecfff81d620dd176ccd3d9318810e0ce12d0c725fe601744",
+        "decisions.jsonl": "72eddf4f6b3febca5746664729fbfef58eed7f3e6ab6e8ef1f193758d9556a8f",
+        "evidence.jsonl": "ed9be4bdc14f577b3beca50e0e1ccf1789e78b915d6a2d37331e2f9ad59f47d8",
+        "supplementary-evidence.jsonl": "5ad6acaad1ef432593e524307c463bf073f915157f489fc575b14a42914e8d4d",
+    },
+    ADJECTIVES: {
+        "results/graph.json": "3a2cf705411b013531a2c54265cd0546987db701bfb12ea6201c6d02b8c53ee5",
+        "results/decisions.json": "2fd51c989b1d261ec8c0d7e7b926c05290798e6478a225cca137d0d96bb229a1",
+        "results/holds.json": "d2f03f5bf57158ac95fe5ea32b8c5c39647acc81e80988691867938838096180",
+        "inputs/evidence.json": "466e748145d0a19b5a27439b8a252a52a8021274b369a59449810e402b854ce5",
+        "inputs/reference.json": "7d22cf9ea33d47ffa5f7ee8831ba7cb43eb7cfc8799e0be0ae28aabc8071de79",
+    },
+}
+
+
+def read_inputs(root, revision):
+    files = {}
+    for name, digest in INPUTS[revision].items():
+        path = check_file(root / revision / name, digest)
+        with path.open(encoding="utf-8") as stream:
+            files[name] = [json.loads(line) for line in stream] if name.endswith(".jsonl") else json.load(stream)
+    return files
+
+
+def citation(source, key, line, selector, text):
+    source = {"sum16": "sum", "wik": "ukwikt"}.get(source, source)
+    url, _ = source_link(source, str(next(iter(key.values()))))
+    return {"source": source, "key": key, "line": line, "selector": selector, "text": text, "url": url}
+
+
+def endpoint(concept_id, reading):
+    return {"concept_id": concept_id, "sense_id": reading["id"], "lemma": reading["lemma"]}
+
+
+def verb_graph(files):
+    rows = files["graph.jsonl"]
+    entries = {row["sense"]: row for row in rows if row["kind"] == "entry"}
+    evidence = {row["id"]: row for row in files["evidence.jsonl"]}
+    by_evidence = {row["evidence"]: endpoint(row["synset"], {"id": row["sense"], "lemma": row["lemma"]})
+                   for row in entries.values()}
+    cards = {}
+    for node in rows:
+        if node["kind"] != "synset":
+            continue
+        readings = []
+        for sense in node["members"]:
+            entry = entries[sense]
+            record = evidence[entry["evidence"]]
+            anchor = record["anchor"]
+            ref = citation(anchor["source"], {"id": anchor["id"]}, anchor["line"], anchor["selector"], anchor["definition"])
+            example = anchor.get("example")
+            if example:
+                ref["example"] = example.get("ex_text") or example["text"]
+                ref["attribution"] = example.get("ex_src") or " · ".join([example["author"], example["title"]])
+                ref["example_selector"] = anchor["example_selector"]
+            readings.append({
+                "id": sense, "entry_id": entry["id"], "lemma": entry["lemma"], "definition": entry["definition"],
+                "aspect": entry["aspect"], "domain": entry["domain"], "evidence": [ref],
+                "grammar": record["grammar"], "corpus": record["corpus"],
+            })
+        cards[node["id"]] = {"definition": node["definition"], "readings": readings}
+
+    supplementary = defaultdict(list)
+    for row in files["supplementary-evidence.jsonl"]:
+        ref = citation(row["source"], {"id": row["id"]}, row["line"], row["selector"], None)
+        supplementary[row["request"]].append({**ref, "value": row["value"], "role": row["role"]})
+
+    cases = {}
+    for row in files["decisions.jsonl"]:
+        case_id = row["request"]
+        cases[case_id] = {
+            "id": case_id, "status": row["status"], "classification": row["outcome"],
+            "left": by_evidence[row["source"]], "right": by_evidence[row["target"]],
+            "review_note": row["review_b"]["rationale"], "resolution": row["resolution"],
+            "evidence": supplementary[case_id],
+        }
+
+    edges = defaultdict(list)
+    for row in rows:
+        origin = row["id"] if row["kind"] == "synset" else row["synset"]
+        for rel in row["relations"]:
+            case = cases[rel["request"]]
+            left, right = case["left"], case["right"]
+            if origin == right["concept_id"]:
+                left, right = right, left
+            expected = right["concept_id"] if row["kind"] == "synset" else right["sense_id"]
+            if case["status"] != "accepted" or origin != left["concept_id"] or rel["target"] != expected:
+                raise ValueError(f"Inconsistent verb relation {rel['request']}")
+            edges[origin].append({
+                "case_id": case["id"], "category": rel["category"], "type": rel["relation"],
+                "direction": "outgoing", "local_sense": left["sense_id"], "other": right,
+            })
+    return cards, edges, cases
+
+
+def adjective_graph(files):
+    graph = files["results/graph.json"]
+    evidence = files["inputs/evidence.json"]["readings"]
+    reference = files["inputs/reference.json"]["nodes"]
+    ends, cards = {}, {}
+    for slug, node in graph["nodes"].items():
+        source = evidence[slug]
+        refs = [citation(r["source"], r["key"], r["line"], r["selector"], r["text"]) for r in source["refs"]]
+        reading = {"id": slug, "lemma": source["lemma"], "definition": refs[0]["text"], "evidence": refs}
+        ref = reference.get(slug)
+        if node["pwn_id"]:
+            if not ref or ref["id"] != node["pwn_id"]:
+                raise ValueError(f"Inconsistent adjective reference {slug}")
+            reading["reference"] = {k: ref[k] for k in ("id", "ili", "lemmas", "definition")}
+        key = "ukadj-" + slug
+        ends[slug] = endpoint(key, reading)
+        cards[key] = {"definition": reading["definition"], "readings": [reading]}
+    cases = {}
+    for row in [*files["results/decisions.json"], *files["results/holds.json"]]:
+        outcome = row["classification"]
+        cases[row["id"]] = {
+            "id": row["id"], "status": {"hold": "pending", "separate": "separate"}.get(outcome, "accepted"),
+            "classification": outcome, "left": ends[row["left"]], "right": ends[row["right"]],
+            "reason": row["reason"], "probe": row["probe"], "domain": row["cluster"],
+        }
+    edges = defaultdict(list)
+    for row in graph["edges"]:
+        case = cases[row["case"]]
+        left, right = ends[row["source"]], ends[row["target"]]
+        if case["status"] != "accepted" or case["left"] != left or case["right"] != right:
+            raise ValueError(f"Inconsistent adjective relation {case['id']}")
+        for local, other, direction in ((left, right, "outgoing"), (right, left, "incoming")):
+            edges[local["concept_id"]].append({
+                "case_id": case["id"], "category": "adjective", "type": row["type"],
+                "direction": direction, "local_sense": local["sense_id"], "other": other,
+            })
+    return cards, edges, cases
+
+
+def project_pilots(root):
+    summaries, details, pilots = [], [], []
+    for pos, revision, project in (("v", VERBS, verb_graph), ("a", ADJECTIVES, adjective_graph)):
+        cards, edges, cases = project(read_inputs(root, revision))
+        tested = defaultdict(list)
+        for case in cases.values():
+            for key in {case["left"]["concept_id"], case["right"]["concept_id"]}:
+                tested[key].append(case)
+        counts = Counter(case["status"] for case in cases.values())
+        pilots.append({
+            "pos": pos, "revision": revision, "concepts": len(cards),
+            "senses": sum(len(c["readings"]) for c in cards.values()), "decisions": counts,
+            "review": "model_reviewed", "source_sha256": INPUTS[revision],
+        })
+        for key, card in cards.items():
+            readings = card["readings"]
+            lemmas = [r["lemma"] for r in readings]
+            terms = [card["definition"]]
+            for reading in readings:
+                terms.extend([reading["id"], reading["definition"], reading.get("entry_id", "")])
+                terms.extend(e["text"] for e in reading["evidence"])
+                if ref := reading.get("reference"):
+                    terms.extend([ref["id"], ref["ili"]])
+            summaries.append(Synset(
+                id=key, pos=pos, label=lemmas[0], label_kind="lemma", lemmas=lemmas,
+                definition=card["definition"], connected=None, held=False,
+                needs_review=any(c["status"] == "pending" for c in tested[key]),
+                **index_fields(key, lemmas[0], lemmas, terms),
+            ))
+            payload = {"pos": pos, "revision": revision, "readings": readings, "relations": edges[key],
+                       "decisions": tested[key], "parents": [], "children": [], "root_path": []}
+            for edge in edges[key]:
+                if edge["type"] in {"hypernym", "hyponym"}:
+                    field = "parents" if edge["type"] == "hypernym" else "children"
+                    other = edge["other"]["concept_id"]
+                    payload[field].append({"id": other, "label": cards[other]["readings"][0]["lemma"],
+                                           "label_kind": "lemma", "restricted": False})
+            details.append(SynsetDetail(synset_id=key, payload=payload))
+    return summaries, details, pilots

@@ -6,8 +6,9 @@ from django.db import transaction
 
 from .graph import HIERARCHY, navigation
 from .models import Release, Synset, SynsetDetail
+from .pilots import project_pilots
 from .resources import ResourceIndex, build_evidence, source_link, web_url
-from .search import SEPARATOR, UK_ORDER, normalize
+from .search import UK_ORDER, index_fields, normalize
 from .sources import FINAL, MANIFEST, csv_rows, frozen_inputs, take
 
 
@@ -106,7 +107,7 @@ def pending_relations(exports):
     return pending
 
 
-def project(exports, resources_root):
+def project(exports, resources_root, pilots_root=None):
     nodes, manifest, final, audit, selection, report = frozen_inputs(exports)
     senses = {m["id"]: (n["id"], m["lexical_entry"]["lemma"]) for n in nodes for m in n["members"]}
     if len(senses) != sum(len(n["members"]) for n in nodes):
@@ -141,7 +142,19 @@ def project(exports, resources_root):
     for claim, notes in restrict.items():
         for note in notes:
             restrictions[note["node_id"]].append({**take(note, "dimension verdict rationale"), "claim_id": claim})
-    resource = ResourceIndex.load(resources_root, nodes)
+    pilot_summaries, pilot_details, pilots = project_pilots(pilots_root) if pilots_root is not None else ([], [], [])
+    resource = ResourceIndex.load(resources_root, nodes, [d.payload for d in pilot_details])
+    for summary, detail in zip(pilot_summaries, pilot_details, strict=True):
+        card = detail.payload
+        card["dictionary_entries"] = resource.dictionary_entries(summary.lemmas, summary.pos)
+        for reading in card["readings"]:
+            if reference := reading.get("reference"):
+                wikidata = {}
+                resource.add_pwn_wikidata(wikidata, reference["id"], reference["ili"])
+                records = resource.related_records(reference["ili"], wikidata)
+                reference["related_records"] = records
+                if records:
+                    summary.search_text += " " + normalize(" ".join(r["identifier"] for r in records))
     summaries, details = [], []
     entries = set()
     link_counts = Counter()
@@ -158,10 +171,7 @@ def project(exports, resources_root):
         held = bool(review["holds"])
         alignments = resource.alignments(node, restrict)
         link_counts.update({link["resource"] for link in alignments})
-        dictionary = [
-            {"lemma": lemma, **entry}
-            for lemma in dict.fromkeys(lemmas) for entry in resource.dictionary[normalize(lemma)]
-        ]
+        dictionary = resource.dictionary_entries(lemmas, "n")
         dictionary_counts.update({entry["source"] for entry in dictionary})
         needs_review = bool(held or restrictions[key] or node["status"] != "reviewed" or
                             any(m["status"] != "reviewed" for m in members) or
@@ -175,10 +185,8 @@ def project(exports, resources_root):
         summary = Synset(
             **refs[key], definition=definition, lemmas=lemmas, connected=bool(path),
             held=held, needs_review=needs_review, depth=len(path) - 1 if path else None,
-            sort_key=normalize(refs[key]["label"]).translate(UK_ORDER),
-            lemma_key=SEPARATOR + SEPARATOR.join(map(normalize, lemmas)) + SEPARATOR,
-            search_text=normalize(" ".join([key, *lemmas, *(d["text"] for d in definitions),
-                                            *(a["identifier"] for a in alignments)])),
+            **index_fields(key, refs[key]["label"], lemmas,
+                           [*(d["text"] for d in definitions), *(a["identifier"] for a in alignments)]),
         )
         summaries.append(summary)
 
@@ -207,14 +215,14 @@ def project(exports, resources_root):
         "revision": manifest["revision"], "exported_at": manifest["at"], "verified_at": final["verified_at"],
         "manifest_sha256": MANIFEST, "verification_sha256": FINAL, "resource_sha256": resource.versions,
         "expert_gold": manifest["expert_gold"], "rights_review": manifest["rights_review"],
-        "root": refs[audit["navigation"]["root"]], "stats": dict(stats),
+        "root": refs[audit["navigation"]["root"]], "stats": dict(stats), "pilots": pilots,
         "resource_coverage": dict(link_counts), "dictionary_coverage": dict(dictionary_counts),
     }
-    return summaries, details, metadata
+    return summaries + pilot_summaries, details + pilot_details, metadata
 
 
-def import_release(exports, resources_root=None):
-    summaries, details, metadata = project(exports, resources_root)
+def import_release(exports, resources_root=None, pilots_root=None):
+    summaries, details, metadata = project(exports, resources_root, pilots_root)
     # Readers see one complete projection, including during a repeat import.
     with transaction.atomic():
         SynsetDetail.objects.all().delete()

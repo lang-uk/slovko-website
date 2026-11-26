@@ -27,18 +27,35 @@ class Filter(str, Enum):
     review = "review"
 
 
+class PartOfSpeech(str, Enum):
+    all = "all"
+    noun = "n"
+    verb = "v"
+    adjective = "a"
+
+
+def index_fields(key, label, lemmas, texts):
+    return {
+        "sort_key": normalize(label).translate(UK_ORDER),
+        "lemma_key": SEPARATOR + SEPARATOR.join(map(normalize, lemmas)) + SEPARATOR,
+        "search_text": normalize(" ".join([key, *lemmas, *texts])),
+    }
+
+
 FILTERS = {
     Filter.all: {}, Filter.members: {"label_kind": "lemma"}, Filter.empty: {"label_kind": "description"},
     Filter.connected: {"connected": True}, Filter.disconnected: {"connected": False},
     Filter.held: {"held": True}, Filter.review: {"needs_review": True},
 }
 
-SUMMARY_FIELDS = ("id", "label", "label_kind", "definition", "lemmas", "connected", "held", "needs_review")
+SUMMARY_FIELDS = ("id", "pos", "label", "label_kind", "definition", "lemmas", "connected", "held", "needs_review")
 
 
-def search(query, scope, limit, offset):
+def search(query, scope, limit, offset, pos=PartOfSpeech.all):
     q = normalize(query)
     rows = Synset.objects.filter(**FILTERS[scope])
+    if pos != PartOfSpeech.all:
+        rows = rows.filter(pos=pos.value)
     exact_count = 0
     if q:
         for term in dict.fromkeys(q.split()):

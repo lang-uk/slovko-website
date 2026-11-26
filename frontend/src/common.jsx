@@ -2,6 +2,8 @@ import { useEffect, useId, useState } from 'react';
 import { AlertCircle, Search, X } from 'lucide-react';
 
 export const ROOT_API = '/api/v1';
+export const partsOfSpeech = { all: 'Усі частини мови', n: 'Іменники', v: 'Дієслова', a: 'Прикметники' };
+export const pilotParts = { v: 'Дієслово', a: 'Прикметник' };
 export const filters = {
   all: 'Усі поняття',
   members: 'З українськими словами',
@@ -48,8 +50,9 @@ export function parseRoute(hash) {
   const params = url.searchParams;
   const filter = Object.hasOwn(filters, params.get('filter')) ? params.get('filter') : 'all';
   const q = params.get('q') || '';
+  const pos = Object.hasOwn(partsOfSpeech, params.get('pos')) ? params.get('pos') : 'all';
   const offset = Number(params.get('offset') || 0);
-  const context = { q, filter, offset: Number.isSafeInteger(offset) && offset >= 0 && offset <= 2147483647 ? offset : 0 };
+  const context = { q, filter, pos, offset: Number.isSafeInteger(offset) && offset >= 0 && offset <= 2147483647 ? offset : 0 };
   if (url.pathname === '/') return { view: 'home', ...context };
   if (url.pathname === '/about') return { view: 'about', ...context };
   if (url.pathname.startsWith('/concept/')) {
@@ -65,22 +68,23 @@ export function parseRoute(hash) {
   return { view: 'missing', ...context };
 }
 
-function suffix({ q = '', filter = 'all', offset = 0 } = {}) {
+function suffix({ q = '', filter = 'all', pos = 'all', offset = 0 } = {}) {
   const params = new URLSearchParams();
   if (q) params.set('q', q);
   if (filter !== 'all') params.set('filter', filter);
+  if (pos !== 'all') params.set('pos', pos);
   if (offset) params.set('offset', String(offset));
   return params.size ? '?' + params : '';
 }
 export const browse = (context = {}) => '#/browse' + suffix(context);
 export const concept = (id, context) => '#/concept/' + encodeURIComponent(id) + suffix(context);
 
-export function SearchBox({ initial = '', filter = 'all', hero = false }) {
+export function SearchBox({ initial = '', filter = 'all', pos = 'all', hero = false }) {
   const [value, setValue] = useState(initial);
   const id = useId();
   function submit(event) {
     event.preventDefault();
-    window.location.hash = browse({ q: value.trim(), filter });
+    window.location.hash = browse({ q: value.trim(), filter, pos });
   }
   return <form className={'search-box' + (hero ? ' hero-search' : '')} role="search" onSubmit={submit}>
     <label htmlFor={id} className="sr-only">Слово, опис або ідентифікатор поняття</label>
@@ -114,7 +118,8 @@ export function RequestState({ result, back = '#/browse' }) {
 
 export function Tags({ item }) {
   const tags = [];
-  if (!item.connected) tags.push('Без шляху до кореня');
+  if (pilotParts[item.pos]) tags.push(pilotParts[item.pos], 'Пілот');
+  if (item.connected === false) tags.push('Без шляху до кореня');
   if (item.label_kind === 'description') tags.push('Опис поняття');
   if (item.held) tags.push('Застереження аудиту');
   else if (item.needs_review) tags.push('Потребує перевірки');
@@ -126,7 +131,24 @@ export const sourceNames = {
   ili: 'Міжмовний індекс (ILI)', oewn: 'Open English WordNet', wikidata: 'Wikidata',
   ukwikt: 'Вікісловник', synonimy_info: 'Словник синонімів', antonimy_info: 'Словник антонімів',
   external_fragment: 'Зовнішнє джерело', ukwn: 'Словко', grac: 'ГРАК',
+  mph: 'Словник синонімів МФС', pol: 'Словник синонімів Л. Полюги',
 };
+
+export const linkKinds = { record: 'стаття', lookup: 'пошук слова', resource: 'сторінка ресурсу', counterpart: 'запис в Open English WordNet' };
+
+export function DictionaryLinks({ node }) {
+  if (!node.dictionary_entries.length) return null;
+  return <section className="detail-block">
+    <h2>Слова у словниках</h2><p className="muted">Збіги за написанням слова. В одній статті може бути кілька значень.</p>
+    {node.lemmas.map(lemma => {
+      const all = node.dictionary_entries.filter(e => e.lemma === lemma);
+      const entries = [...new Map(all.map(e => [e.source + e.key, e])).values()];
+      return entries.length > 0 && <div className="dict-line" key={lemma}><strong>{lemma}</strong>
+        <div className="source-links">{entries.map(e => <a href={e.url} key={e.source + e.key} rel="noreferrer">
+          {sourceNames[e.source]} · {e.source === 'sum' ? e.key : linkKinds[e.link_kind]}</a>)}</div></div>;
+    })}
+  </section>;
+}
 
 export const statuses = {
   reviewed: 'Переглянуто моделями', needs_alignment_review: 'Потребує перевірки відповідників',

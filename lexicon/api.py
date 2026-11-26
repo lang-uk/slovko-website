@@ -5,8 +5,8 @@ from ninja.responses import Status
 from ninja.renderers import JSONRenderer
 
 from .models import Release, Synset
-from .schemas import Dataset, Detail, Error, Navigation, Page, ValidationError
-from .search import Filter, SUMMARY_FIELDS, search
+from .schemas import ConceptDetail, Dataset, Error, Navigation, Page, ValidationError
+from .search import Filter, PartOfSpeech, SUMMARY_FIELDS, search
 
 
 class UkrainianJSON(JSONRenderer):
@@ -14,14 +14,16 @@ class UkrainianJSON(JSONRenderer):
 
 
 api = NinjaAPI(
-    title="Словко · API", version="1.0.0", renderer=UkrainianJSON(),
+    title="Словко · API", version="1.1.0", renderer=UkrainianJSON(),
     docs=Swagger(settings={"validatorUrl": None}),
     description=(
-        "Український ворднет іменників. API для читання, без ключа. "
+        "Український ворднет з іменниковим випуском та пілотами дієслів і прикметників. API для читання, без ключа. "
         "Почніть із GET /dataset, знайдіть слово через /synsets?q=лист і відкрийте /synsets/{id}. "
         "Активні зв’язки, пропозиції й довідкові зіставлення мають окремі поля. "
         "Модельно переглянута чернетка. Публікація даних очікує на перевірку прав.\n\n"
         "[Два значення слова «лист»](/api/v1/synsets?q=лист&limit=2) · "
+        "[Дієслово «писати»](/api/v1/synsets?q=писати&pos=v) · "
+        "[Прикметник «білий»](/api/v1/synsets?q=білий&pos=a) · "
         "[Ширші та вужчі поняття](/api/v1/synsets/ukwn-04195686-n/navigation) · "
         "[Схема OpenAPI](/api/v1/openapi.json)"
     ),
@@ -38,7 +40,7 @@ NOT_FOUND = {"detail": "Поняття з таким ідентифікатор�
 @api.get("/dataset", response={200: Dataset, 503: Error}, operation_id="getDataset", tags=["Випуск"],
          summary="Покриття та походження випуску")
 def dataset(request):
-    """Повертає ревізію, основний корінь, результати підрахунку й відбитки джерел."""
+    """Повертає іменниковий корінь і покриття в stats. Масив pilots містить обсяги пілотів, стан їх перегляду та контрольні суми."""
     info = Release.objects.values_list("metadata", flat=True).first()
     return info if info else Status(503, UNAVAILABLE)
 
@@ -49,7 +51,8 @@ def dataset(request):
 def synsets(
     request,
     q: str = Query("", max_length=200, description="Українське слово, частина визначення або ID. Наприклад, лист, i35545."),
-    filter: Filter = Query(Filter.all, description="all охоплює весь випуск; disconnected — поняття без шляху до кореня."),
+    filter: Filter = Query(Filter.all, description="connected і disconnected стосуються лише шляху іменників до кореня. review включає відкладені пари пілотів."),
+    pos: PartOfSpeech = Query(PartOfSpeech.all, description="all охоплює всі встановлені набори, n — іменники, v — дієслова, a — прикметники."),
     limit: int = Query(20, ge=1, le=100, description="Кількість записів на сторінці (1–100)."),
     offset: int = Query(0, ge=0, le=2_147_483_647, description="Скільки збігів пропустити, починаючи з нуля."),
 ):
@@ -60,7 +63,7 @@ def synsets(
     Порожня сторінка зберігає загальну кількість збігів."""
     if not Release.objects.exists():
         return Status(503, UNAVAILABLE)
-    return search(q, filter, limit, offset)
+    return search(q, filter, limit, offset, pos)
 
 
 def get_record(concept_id):
@@ -72,12 +75,13 @@ def get_record(concept_id):
         return Status(404, NOT_FOUND)
 
 
-@api.get("/synsets/{concept_id}", response={200: Detail, 404: Error, 503: Error}, operation_id="getSynset",
+@api.get("/synsets/{concept_id}", response={200: ConceptDetail, 404: Error, 503: Error}, operation_id="getSynset",
          tags=["Словник"], summary="Відкрити картку поняття")
 def synset(request, concept_id: str = Path(..., description="Сталий ID, наприклад ukwn-13173519-n.")):
     """Повертає слова, усі визначення, приклади з походженням, обидва напрями зв’язків,
     словникові джерела, відповідники й застереження до окремих тверджень.
-    Порожній список означає відсутність записів у цьому випуску."""
+    Поле pos визначає форму відповіді. Пілотні картки містять readings зі словниковими прив’язками,
+    relations із прийнятими зв’язками та decisions з результатами перевірки пар."""
     row = get_record(concept_id)
     if isinstance(row, Status):
         return row
@@ -88,7 +92,9 @@ def synset(request, concept_id: str = Path(..., description="Сталий ID, н
          operation_id="getNavigation", tags=["Словник"], summary="Перейти до ширших і вужчих понять")
 def hierarchy(request, concept_id: str = Path(..., description="Сталий ID поняття.")):
     """Усі безпосередні батьки й діти та один шлях від основного кореня.
-    У відокремленій гілці дозволені переходи між її реальними вузлами."""
+    У відокремленій гілці дозволені переходи між її реальними вузлами. Для дієслів доступні
+    локальні ширші та вужчі дії. Пілоти мають порожній root_path. Асоціації прикметників
+    містяться в relations на картці, тому всі три списки навігації прикметника порожні."""
     row = get_record(concept_id)
     if isinstance(row, Status):
         return row
