@@ -12,11 +12,14 @@ def spa(request):
 
 urlpatterns = [
     path("api/v1/", api.urls),
-    # Serve the built React client and Ninja's bundled Swagger assets locally.
-    path("static/<path:path>", serve_static, {"insecure": True}),
-    path("assets/<path:path>", serve, {"document_root": settings.FRONTEND_DIST / "assets"}),
-    path("favicon.svg", serve, {"path": "favicon.svg", "document_root": settings.FRONTEND_DIST}),
     path("", spa),
     path("slovko-3000-20261031.html", spa),
     path("index.html", spa),  # links copied from the offline demo
 ]
+
+if settings.PREVIEW_STATIC_FILES:
+    urlpatterns += [
+        path("static/<path:path>", serve_static, {"insecure": True}),
+        path("assets/<path:path>", serve, {"document_root": settings.FRONTEND_DIST / "assets"}),
+        path("favicon.svg", serve, {"path": "favicon.svg", "document_root": settings.FRONTEND_DIST}),
+    ]

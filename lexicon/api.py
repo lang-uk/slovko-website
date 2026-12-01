@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.db import transaction
 from ninja import NinjaAPI, Path, Query
 from ninja.openapi.docs import Swagger
@@ -20,7 +21,7 @@ api = NinjaAPI(
         "Український ворднет з іменниковим випуском та пілотами дієслів і прикметників. API для читання, без ключа. "
         "Почніть із GET /dataset, знайдіть слово через /synsets?q=лист і відкрийте /synsets/{id}. "
         "Активні зв’язки, пропозиції й довідкові зіставлення мають окремі поля. "
-        "Модельно переглянута чернетка. Публікація даних очікує на перевірку прав.\n\n"
+        "Дослідницька чернетка, яку переглянули мовні моделі. Походження даних і стан перевірки наведено у /dataset та картках.\n\n"
         "[Два значення слова «лист»](/api/v1/synsets?q=лист&limit=2) · "
         "[Дієслово «писати»](/api/v1/synsets?q=писати&pos=v) · "
         "[Прикметник «білий»](/api/v1/synsets?q=білий&pos=a) · "
@@ -42,7 +43,7 @@ NOT_FOUND = {"detail": "Поняття з таким ідентифікатор�
 def dataset(request):
     """Повертає іменниковий корінь і покриття в stats. Масив pilots містить обсяги пілотів, стан їх перегляду та контрольні суми."""
     info = Release.objects.values_list("metadata", flat=True).first()
-    return info if info else Status(503, UNAVAILABLE)
+    return {**info, "public_edition": settings.PUBLIC_EDITION} if info else Status(503, UNAVAILABLE)
 
 
 @api.get("/synsets", response={200: Page, 422: ValidationError, 503: Error},

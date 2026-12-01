@@ -21,6 +21,9 @@ DATABASES = {"default": {
 }}
 TEMPLATES = [{"BACKEND": "django.template.backends.django.DjangoTemplates", "APP_DIRS": True}]
 STATIC_URL = "/static/"
+STATIC_ROOT = os.getenv("SLOVKO_STATIC_ROOT", BASE_DIR / "staticfiles")
+PREVIEW_STATIC_FILES = True
+PUBLIC_EDITION = False
 LANGUAGE_CODE = "uk"
 TIME_ZONE = "Europe/Kyiv"
 USE_TZ = True

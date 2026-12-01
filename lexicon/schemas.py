@@ -67,7 +67,8 @@ class Dataset(Schema):
     manifest_sha256: str
     verification_sha256: str
     resource_sha256: dict[str, str] = Field(description="Відбитки додаткових словників. Порожній об’єкт для імпорту лише з кампанії.")
-    rights_review: Literal["deferred"]
+    rights_review: Literal["deferred"] = Field(description="Стан перевірки прав у зафіксованому маніфесті цієї ревізії.")
+    public_edition: bool = Field(description="Чи обслуговує запит публічна версія сайту.")
     expert_gold: bool = Field(description="Чи має випуск статус експертного еталона.")
     root: ConceptRef
     stats: Counts = Field(description="Покриття основного іменникового випуску.")

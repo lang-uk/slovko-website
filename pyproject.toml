@@ -3,7 +3,13 @@ name = "slovko-website"
 version = "0.1.0"
 description = "Read-only API and browser for the Ukrainian Slovko wordnet"
 requires-python = ">=3.12"
-dependencies = ["Django>=5.2,<5.3", "django-ninja>=1.4,<2", "PyYAML>=6,<7"]
+dependencies = [
+    "Django>=5.2,<5.3",
+    "django-ninja>=1.4,<2",
+    "gunicorn>=23",
+    "PyYAML>=6,<7",
+    "whitenoise>=6.8,<7",
+]
 
 [tool.uv]
 package = false
