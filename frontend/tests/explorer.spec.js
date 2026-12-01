@@ -4,6 +4,23 @@ test.afterEach(async ({ page }) => {
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBeTruthy();
 });
 
+test.describe('public HTML', () => {
+  test.use({ javaScriptEnabled: false });
+
+  test('read a sense, follow its parent and open the launch announcement without JavaScript', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('searchbox').fill('лист');
+    await page.getByRole('button', { name: 'Знайти' }).click();
+    await page.locator('a[href="/concept/ukwn-04195686-n"]').click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('лист');
+    await expect(page.locator('link[rel=canonical]')).toHaveAttribute('href', 'https://wordnet.lang.org.ua/concept/ukwn-04195686-n');
+    await page.getByRole('link', { name: 'артефакт', exact: true }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('артефакт');
+    await page.getByRole('link', { name: 'Про запуск' }).click();
+    await expect(page.getByRole('heading', { name: /Ukrainian WordNet/ })).toBeVisible();
+  });
+});
+
 test('search a word, distinguish senses, follow a parent and return to the results', async ({ page, context }) => {
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
@@ -19,7 +36,7 @@ test('search a word, distinguish senses, follow a parent and return to the resul
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await page.getByRole('button', { name: 'Копіювати посилання' }).click();
   await expect(page.getByRole('button', { name: 'Скопійовано' })).toBeVisible();
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('http://127.0.0.1:8876/#/concept/ukwn-04195686-n');
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('http://127.0.0.1:8876/concept/ukwn-04195686-n');
   const tree = page.getByRole('complementary', { name: 'Навігація ієрархією' });
   await tree.getByRole('link', { name: 'артефакт', exact: true }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('артефакт');

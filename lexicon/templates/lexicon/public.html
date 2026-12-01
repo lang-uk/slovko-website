@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ title }} · Словко</title>
+  <meta name="description" content="{{ description }}">
+  <link rel="canonical" href="{{ canonical }}">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="alternate" type="application/atom+xml" title="Новини Словка" href="/feed.xml">
+  <meta property="og:site_name" content="Словко">
+  <meta property="og:locale" content="uk_UA">
+  <meta property="og:type" content="{% if view == 'launch' %}article{% else %}website{% endif %}">
+  <meta property="og:title" content="{{ title }} · Словко">
+  <meta property="og:description" content="{{ description }}">
+  <meta property="og:url" content="{{ canonical }}">
+  {% for file in assets.css %}<link rel="stylesheet" href="/{{ file }}">{% endfor %}
+  {% if view != 'launch' and assets.file %}<script type="module" crossorigin src="/{{ assets.file }}"></script>{% endif %}
+</head>
+<body><div id="root">
+  <a class="skip" href="#main">До вмісту</a>
+  <header class="site-header"><div class="wrap header-inner">
+    <div class="brand-group"><a class="brand" href="/"><img src="/favicon.svg" width="34" height="34" alt=""><strong>Словко</strong></a><span class="brand-description">Український WordNet</span></div>
+    <nav aria-label="Головна навігація"><a href="/browse">Покажчик</a><a href="/about">Про дані</a><a href="/api/v1/docs">API</a></nav>
+  </div></header>
+  <main id="main" class="wrap inner-page" tabindex="-1">
+    {% if view == 'concept' %}
+      <p class="crumb"><a href="/browse">Покажчик</a><span>/</span>{{ part }}{% if row.pos != 'n' %} · Пілот{% endif %}</p>
+      <h1>{% if row.label_kind == 'lemma' %}{{ row.label }}{% else %}Поняття за описом{% endif %}</h1>
+      <p class="lead">{{ row.definition }}</p>
+      {% if row.lemmas %}<p><strong>Слова цього значення</strong> · {{ row.lemmas|join:", " }}</p>{% endif %}
+      {% if row.connected == False %}<p>Для цього іменникового поняття ще немає перевіреного шляху до кореня.</p>{% endif %}
+      {% if data.parents %}<section class="detail-block"><h2>Ширші поняття</h2><ul>{% for item in data.parents %}<li><a href="{% url 'concept' item.id %}">{{ item.label }}</a></li>{% endfor %}</ul></section>{% endif %}
+      {% if data.children %}<section class="detail-block"><h2>Вужчі поняття</h2><ul>{% for item in data.children %}<li><a href="{% url 'concept' item.id %}">{{ item.label }}</a></li>{% endfor %}</ul></section>{% endif %}
+      {% if row.pos != 'n' and data.relations %}<section class="detail-block"><h2>Пов’язані значення</h2><ul>{% for edge in data.relations %}<li><a href="{% url 'concept' edge.other.concept_id %}">{{ edge.other.lemma }}</a></li>{% endfor %}</ul></section>{% endif %}
+      <p><a href="/api/v1/synsets/{{ row.id }}">Повна картка у форматі JSON</a> · <a href="/about">Стан перевірки</a></p>
+    {% elif view == 'browse' %}
+      <h1>Покажчик понять</h1>
+      <form action="/browse" method="get" role="search">
+        <label>Слово, опис або ID <input name="q" type="search" maxlength="200" value="{{ query }}"></label>
+        {% if pos != 'all' %}<input type="hidden" name="pos" value="{{ pos }}">{% endif %}
+        {% if scope != 'all' %}<input type="hidden" name="filter" value="{{ scope }}">{% endif %}
+        <button class="btn primary" type="submit">Знайти</button>
+      </form>
+      <p><a href="/browse?pos=n">Іменники</a> · <a href="/browse?pos=v">Дієслова</a> · <a href="/browse?pos=a">Прикметники</a> · <a href="/browse?filter=disconnected">Без шляху до кореня</a></p>
+      <p>Знайдено понять — {{ results.total }}.</p>
+      <ul class="result-list">{% for item in results.items %}<li><a class="result-row" href="{% url 'concept' item.id %}"><div><h3>{{ item.label }}</h3><p>{{ item.definition }}</p></div></a></li>{% empty %}<li>Збігів не знайдено.</li>{% endfor %}</ul>
+      <nav class="pager" aria-label="Сторінки результатів">{% if previous %}<a href="{{ previous }}">Попередня</a>{% endif %}{% if following %}<a href="{{ following }}">Наступна</a>{% endif %}</nav>
+    {% elif view == 'about' %}
+      <h1>Про дані Словка</h1>
+      <p>Іменниковий випуск охоплює {{ release.stats.nodes }} понять. Для {{ release.stats.connected }} із них перевірено шлях до кореня «сутність». Решту {{ release.stats.disconnected }} можна знайти в пошуку та переглянути їхні місцеві зв’язки.</p>
+      {% if release.pilots %}<ul>{% for pilot in release.pilots %}<li>{% if pilot.pos == 'v' %}Дієслівний пілот{% else %}Прикметниковий пілот{% endif %} · {{ pilot.concepts }} карток, {{ pilot.senses }} значень слів.</li>{% endfor %}</ul>{% endif %}
+      <p>Слова, визначення й зв’язки переглянули мовні моделі. Це дослідницька чернетка, що потребує фахової перевірки.</p>
+      <p><a href="/api/v1/dataset">Походження й підрахунки в API</a> · <a href="/news/launch/">Оголошення про запуск</a></p>
+    {% elif view == 'launch' %}
+      <article class="about-page">
+        <p class="crumb"><a href="/">Словко</a><span>/</span><time datetime="2026-12-01">1 грудня 2026 року</time></p>
+        <h1>{{ title }}</h1>
+        <p class="lead">Що об’єднує листок на дереві й аркуш паперу? У Словку обидва значення можна знайти за словом «лист». Кожне має власне визначення, зв’язки й постійне посилання.</p>
+        <section class="detail-block"><h2>З чого почати</h2>
+          <p>Відкрийте <a href="/browse?q=лист">два значення слова «лист»</a>. Від <a href="/concept/ukwn-04195686-n">листа як плоского виробу</a> можна піднятися до ширшого поняття «артефакт». У дієслівному пілоті простежте пару <a href="/concept/ukv40-ss-v19">«писати» і «написати»</a>, а в прикметниковому порівняйте <a href="/browse?q=білий&amp;pos=a">значення слова «білий»</a>.</p>
+          <p>На час запуску словник містить 3 500 іменникових понять, 39 дієслівних і 19 прикметникових. У пошуку є й <a href="/browse?filter=disconnected">375 іменникових понять без перевіреного шляху до кореня</a>. Слова та зв’язки переглянули мовні моделі. Попереду фахова перевірка.</p>
+        </section>
+        <section class="detail-block" lang="en"><h2>Slovko, a Ukrainian WordNet, is now online</h2>
+          <p>Explore 3,558 concepts by Ukrainian word or definition. Try “лист” to see how one word can mean a plant leaf or a flat sheet. Each sense has its own page, and broader and narrower concepts link to one another.</p>
+          <p>The launch edition covers 3,500 noun concepts and two pilots with 39 verb and 19 adjective concepts. The records are a model-reviewed research draft awaiting expert review. The <a href="/api/v1/docs">documented read-only API</a> requires no key.</p>
+        </section>
+        <p><a href="/about">Про дані й перевірку</a> · <a href="/api/v1/openapi.json">OpenAPI</a> · <a href="/feed.xml">Стрічка новин Atom</a></p>
+      </article>
+    {% else %}
+      <h1>{{ title }}</h1><p><a href="/browse">До покажчика</a></p>
+    {% endif %}
+  </main>
+  <footer><div class="wrap footer-inner"><a class="footer-brand" href="/">Словко</a><a href="/news/launch/">Про запуск</a><a href="/api/v1/docs">Документація API</a></div></footer>
+</div></body>
+</html>

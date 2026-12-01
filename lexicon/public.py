@@ -1,0 +1,138 @@
+"""Public HTML representations of the same release served by the read API."""
+import json
+from xml.etree import ElementTree as ET
+
+from django.conf import settings
+from django.http import HttpResponse
+from django.shortcuts import render
+from django.urls import reverse
+from django.utils.text import Truncator
+
+from .models import Release, Synset
+from .search import Filter, PartOfSpeech, search
+
+ORIGIN = "https://wordnet.lang.org.ua"
+HUB = "https://pubsubhubbub.appspot.com/"
+LAUNCH_DATE = "2026-12-01T13:30:00Z"
+LAUNCH_TITLE = "Словко відкриває український WordNet"
+LAUNCH_SUMMARY = (
+    "3 558 карток українських понять доступні для пошуку й через API. "
+    "Спробуйте знайти «лист», порівняти два значення й перейти до ширшого поняття."
+)
+PARTS = {"n": "Іменник", "v": "Дієслово", "a": "Прикметник"}
+
+
+def page(request, view, title, description="", *, status=200, **context):
+    try:
+        manifest = json.loads((settings.FRONTEND_DIST / ".vite" / "manifest.json").read_text(encoding="utf-8"))
+        assets = manifest["index.html"]
+    except FileNotFoundError:
+        assets = {}
+    response = render(request, "lexicon/public.html", {
+        "view": view, "title": title, "description": description, "assets": assets,
+        "canonical": ORIGIN + request.path, **context,
+    }, status=status)
+    if status != 200 or not settings.PUBLIC_EDITION or (view == "browse" and request.GET):
+        response.headers["X-Robots-Tag"] = "noindex, follow"
+    return response
+
+
+def unavailable(request):
+    return page(request, "error", "Випуск ще не завантажено", status=503)
+
+
+def concept(request, concept_id):
+    try:
+        row = Synset.objects.select_related("record").get(pk=concept_id)
+    except Synset.DoesNotExist:
+        if not Release.objects.exists():
+            return unavailable(request)
+        return page(request, "error", "Поняття не знайдено", status=404)
+
+    data = row.record.payload
+    title = row.label if row.label_kind == "lemma" else "Поняття за описом"
+    title += " — " + Truncator(row.definition).chars(80)
+    return page(request, "concept", title, row.definition, row=row, part=PARTS[row.pos], data=data)
+
+
+def browse(request):
+    if not Release.objects.exists():
+        return unavailable(request)
+    query = request.GET.get("q", "").strip()
+    try:
+        scope = Filter(request.GET.get("filter", "all"))
+        pos = PartOfSpeech(request.GET.get("pos", "all"))
+        offset = int(request.GET.get("offset", "0"))
+        if len(query) > 200 or not 0 <= offset <= 2_147_483_647:
+            raise ValueError
+    except ValueError:
+        return page(request, "error", "Перевірте параметри пошуку", status=400)
+
+    results = search(query, scope, 20, offset, pos)
+
+    def page_url(at):
+        params = request.GET.copy()
+        params["offset"] = at
+        return reverse("browse") + "?" + params.urlencode()
+
+    return page(request, "browse", "Покажчик понять", "Пошук українських слів, їхніх значень і зв’язків.",
+                query=query, scope=scope.value, pos=pos.value, results=results,
+                previous=page_url(max(0, offset - 20)) if offset else "",
+                following=page_url(offset + 20) if offset + 20 < results["total"] else "")
+
+
+def about(request):
+    release = Release.objects.values_list("metadata", flat=True).first()
+    if release is None:
+        return unavailable(request)
+    return page(request, "about", "Про дані", "Покриття українського WordNet і стан фахової перевірки.",
+                release=release)
+
+
+def launch(request):
+    return page(request, "launch", LAUNCH_TITLE, LAUNCH_SUMMARY)
+
+
+def robots(request):
+    rules = "Allow: /\n\nSitemap: " + ORIGIN + reverse("sitemap") if settings.PUBLIC_EDITION else "Disallow: /"
+    return HttpResponse("User-agent: *\n" + rules + "\n", content_type="text/plain; charset=utf-8")
+
+
+def xml_response(root, content_type):
+    return HttpResponse(ET.tostring(root, encoding="utf-8", xml_declaration=True), content_type=content_type)
+
+
+def sitemap(request):
+    if not Release.objects.exists():
+        return unavailable(request)
+    root = ET.Element("urlset", xmlns="http://www.sitemaps.org/schemas/sitemap/0.9")
+
+    def add(path):
+        ET.SubElement(ET.SubElement(root, "url"), "loc").text = ORIGIN + path
+
+    for name in ("home", "browse", "about", "launch"):
+        add(reverse(name))
+    for concept_id in Synset.objects.order_by("id").values_list("id", flat=True).iterator():
+        add(reverse("concept", args=(concept_id,)))
+    return xml_response(root, "application/xml; charset=utf-8")
+
+
+def feed(request):
+    url = ORIGIN + reverse("feed")
+    article = ORIGIN + reverse("launch")
+    root = ET.Element("feed", {"xmlns": "http://www.w3.org/2005/Atom", "xml:lang": "uk"})
+    ET.SubElement(root, "id").text = url
+    ET.SubElement(root, "title").text = "Новини Словка"
+    ET.SubElement(root, "updated").text = LAUNCH_DATE
+    ET.SubElement(root, "link", rel="alternate", href=ORIGIN + "/")
+    ET.SubElement(root, "link", rel="self", href=url)
+    ET.SubElement(root, "link", rel="hub", href=HUB)
+    ET.SubElement(ET.SubElement(root, "author"), "name").text = "Словко"
+    entry = ET.SubElement(root, "entry")
+    for tag, value in (("id", article), ("title", LAUNCH_TITLE), ("published", LAUNCH_DATE),
+                       ("updated", LAUNCH_DATE), ("summary", LAUNCH_SUMMARY)):
+        ET.SubElement(entry, tag).text = value
+    ET.SubElement(entry, "link", rel="alternate", href=article)
+    response = xml_response(root, "application/atom+xml; charset=utf-8")
+    response.headers["Link"] = f'<{HUB}>; rel="hub", <{url}>; rel="self"'
+    return response

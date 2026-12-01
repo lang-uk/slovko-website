@@ -93,7 +93,7 @@ export default function PilotCard({ node, context, permalink }) {
       {node.readings.map(r => <ReadingEvidence key={r.id} reading={r} />)}
       <DictionaryLinks node={node} />
       <PairDecisions cases={node.decisions} context={context} />
-      <p className="pilot-review">Пілот переглянули мовні моделі. Значення й зв’язки ще потребують фахової перевірки. <a href="#/about">Про дані</a></p>
+      <p className="pilot-review">Пілот переглянули мовні моделі. Значення й зв’язки ще потребують фахової перевірки. <a href="/about">Про дані</a></p>
       <div className="record-end"><FileJson size={16} aria-hidden="true" /><a href={ROOT_API + '/synsets/' + encodeURIComponent(node.id)}>Це поняття у форматі JSON</a>
         <Link2 size={16} aria-hidden="true" /><a href={concept(node.id)}>Постійне посилання</a></div>
     </div>

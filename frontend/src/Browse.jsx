@@ -42,20 +42,20 @@ export default function Browse({ route }) {
   const exact = data?.items.filter(item => item.exact_lemmas.length);
   const other = data?.items.filter(item => !item.exact_lemmas.length);
   return <div className="wrap inner-page browse-page">
-    <p className="crumb"><a href="#/">Словко</a><span>/</span>Покажчик</p>
+    <p className="crumb"><a href="/">Словко</a><span>/</span>Покажчик</p>
     <h1>{q ? 'Результати пошуку' : 'Покажчик понять'}</h1>
     <SearchBox key={q} initial={q} filter={filter} pos={pos} />
     <div className="filter-bar">
       <div className="filter-field"><label htmlFor="pos">Частина мови</label>
         <select id="pos" value={pos} onChange={e => {
           const next = e.target.value;
-          location.hash = browse({ q, pos: next, filter: ['v', 'a'].includes(next) && nounFilters.has(filter) ? 'all' : filter });
+          location.assign(browse({ q, pos: next, filter: ['v', 'a'].includes(next) && nounFilters.has(filter) ? 'all' : filter }));
         }}>
           {Object.entries(partsOfSpeech).map(([value, name]) => <option key={value} value={value}>{name}</option>)}
         </select>
       </div>
       <div className="filter-field"><label htmlFor="filter"><SlidersHorizontal size={15} aria-hidden="true" />Показати</label>
-        <select id="filter" value={filter} onChange={e => { location.hash = browse({ q, pos, filter: e.target.value }); }}>
+        <select id="filter" value={filter} onChange={e => { location.assign(browse({ q, pos, filter: e.target.value })); }}>
           {Object.entries(filters).map(([value, name]) => <option key={value} value={value}
             disabled={['v', 'a'].includes(pos) && nounFilters.has(value)}>{name}</option>)}
         </select>

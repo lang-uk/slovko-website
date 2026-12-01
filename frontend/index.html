@@ -5,12 +5,25 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#ffffff" />
     <meta name="description" content="Словко — український словник значень. Шукайте іменники, дієслова й прикметники та досліджуйте зв’язки між поняттями." />
+    <link rel="canonical" href="https://wordnet.lang.org.ua/" />
+    <link rel="alternate" type="application/atom+xml" title="Новини Словка" href="/feed.xml" />
+    <meta property="og:site_name" content="Словко" />
+    <meta property="og:locale" content="uk_UA" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Словко · Український WordNet" />
+    <meta property="og:description" content="Знайдіть українське слово, порівняйте його значення й простежте зв’язки між поняттями." />
+    <meta property="og:url" content="https://wordnet.lang.org.ua/" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <title>Словко · Словник значень</title>
+    <title>Словко · Український WordNet — словник значень</title>
   </head>
   <body>
-    <div id="root"></div>
-    <noscript>Увімкніть JavaScript для перегляду словника. Дані також доступні через <a href="/api/v1/dataset">API Словка</a>.</noscript>
+    <div id="root"><main class="wrap inner-page">
+      <h1>Словко · Український словник значень</h1>
+      <p>Знайдіть слово, порівняйте його значення та перейдіть до ширшого поняття.</p>
+      <form action="/browse" method="get" role="search"><label>Слово, опис або ID <input type="search" name="q" maxlength="200" /></label> <button type="submit">Знайти</button></form>
+      <p>Спробуйте «лист». Це може бути <a href="/concept/ukwn-13173519-n">листок рослини</a> або <a href="/concept/ukwn-04195686-n">плоский виріб</a>.</p>
+      <nav><a href="/browse">Покажчик понять</a> · <a href="/about">Про дані й перевірку</a> · <a href="/news/launch/">Оголошення про запуск</a> · <a href="/api/v1/docs">API</a></nav>
+    </main></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

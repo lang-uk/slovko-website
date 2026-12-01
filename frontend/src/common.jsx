@@ -76,15 +76,15 @@ function suffix({ q = '', filter = 'all', pos = 'all', offset = 0 } = {}) {
   if (offset) params.set('offset', String(offset));
   return params.size ? '?' + params : '';
 }
-export const browse = (context = {}) => '#/browse' + suffix(context);
-export const concept = (id, context) => '#/concept/' + encodeURIComponent(id) + suffix(context);
+export const browse = (context = {}) => '/browse' + suffix(context);
+export const concept = (id, context) => '/concept/' + encodeURIComponent(id) + suffix(context);
 
 export function SearchBox({ initial = '', filter = 'all', pos = 'all', hero = false }) {
   const [value, setValue] = useState(initial);
   const id = useId();
   function submit(event) {
     event.preventDefault();
-    window.location.hash = browse({ q: value.trim(), filter, pos });
+    window.location.assign(browse({ q: value.trim(), filter, pos }));
   }
   return <form className={'search-box' + (hero ? ' hero-search' : '')} role="search" onSubmit={submit}>
     <label htmlFor={id} className="sr-only">Слово, опис або ідентифікатор поняття</label>
@@ -101,7 +101,7 @@ export function SearchBox({ initial = '', filter = 'all', pos = 'all', hero = fa
   </form>;
 }
 
-export function RequestState({ result, back = '#/browse' }) {
+export function RequestState({ result, back = '/browse' }) {
   if (!result.error) return <p className="loading" role="status">Завантажуємо словник…</p>;
   const missing = result.error.status === 404;
   const message = missing ? 'Поняття не знайдено' :

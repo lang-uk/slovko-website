@@ -6,7 +6,7 @@ from ninja import Field, Schema
 
 
 class ConceptRef(Schema):
-    id: str = Field(description="Сталий ідентифікатор Словка. Посилання браузера має форму /#/concept/{id}.")
+    id: str = Field(description="Сталий ідентифікатор Словка. Посилання браузера має форму /concept/{id}.")
     label: str
     label_kind: Literal["lemma", "description"] = Field(description="lemma — прийняте слово; description — текст опису за відсутності слова.")
 

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { BookOpen, ChevronDown, ChevronLeft, ChevronRight, Copy, FileJson, GitBranch, Link2 } from 'lucide-react';
 import { browse, concept, DictionaryLinks, linkKinds, RequestState, ROOT_API, sourceNames, statuses, Tags, useJson } from './common';
 import PilotCard from './PilotCard';
@@ -29,7 +29,7 @@ function Fold({ title, count, children }) {
 function Permalink({ id }) {
   const [copied, setCopied] = useState(false);
   const [fallback, setFallback] = useState(false);
-  const url = new URL('/' + concept(id), window.location.origin).href;
+  const url = new URL(concept(id), window.location.origin).href;
   async function copy() {
     try {
       await navigator.clipboard.writeText(url);
@@ -138,16 +138,13 @@ function ReviewNotes({ node }) {
     {[...review.claim_restrictions, ...review.assessments].map((r, i) => <div className="review-item" key={i}>
       <strong>{dimensions[r.dimension] || r.dimension}</strong> · {verdicts[r.verdict] || r.verdict}
       {r.claim_id && <code>{r.claim_id}</code>}<p>{r.rationale}</p></div>)}
-    <a href="#/about">Як підготували цю версію</a>
+    <a href="/about">Як підготували цю версію</a>
   </Fold>;
 }
 
 export default function Concept({ route }) {
   const result = useJson('/synsets/' + encodeURIComponent(route.id));
   const node = result.data;
-  useEffect(() => {
-    if (node) document.title = (node.label_kind === 'lemma' ? node.label : 'Поняття ' + node.id) + ' · Словко';
-  }, [node]);
   const context = { q: route.q, pos: route.pos, filter: route.filter, offset: route.offset };
   const rest = node?.definitions?.filter(d => d.source_sense_id || d.text !== node.definition);
   return <div className="wrap inner-page concept-page">

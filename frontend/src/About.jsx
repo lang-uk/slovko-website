@@ -13,7 +13,7 @@ export default function About({ release }) {
     ['Із застереженнями попереднього аудиту', s.held, browse({ pos: 'n', filter: 'held' })],
   ];
   return <div className="wrap inner-page about">
-    <p className="crumb"><a href="#/">Словко</a><span>/</span>Про дані</p><h1>Про дані</h1>
+    <p className="crumb"><a href="/">Словко</a><span>/</span>Про дані</p><h1>Про дані</h1>
     <p className="lead">Словко об’єднує українські слова за значеннями. Одне слово може входити до кількох понять, а одне поняття може мати кілька назв.</p>
     <div className="about-grid"><div>
       <section><h2>Іменниковий випуск</h2><p>У цій чернетці {format(s.nodes)} іменникових понять і {format(s.members)} входження слів у них. Вона охоплює лише частину української лексики. Порядок у покажчику залежить від місця в дереві, а в пошуку — від збігу із запитом.</p>

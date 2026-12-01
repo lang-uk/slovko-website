@@ -57,7 +57,7 @@ export default function Home({ release }) {
         <ScanSearch size={23} aria-hidden="true" />
         <div><strong>Дослідницька чернетка</strong>
           <p>Слова й зв’язки переглянули мовні моделі. Набір ще потребує фахової перевірки.</p></div>
-        <a href="#/about">Про покриття й перевірку</a>
+        <a href="/about">Про покриття й перевірку</a>
       </aside>
     </div>
   </>;

@@ -5,8 +5,9 @@ from collections import Counter, defaultdict
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
+from xml.etree import ElementTree as ET
 
-from django.test import SimpleTestCase, TestCase
+from django.test import SimpleTestCase, TestCase, override_settings
 
 from lexicon.graph import navigation
 from lexicon.importer import import_release
@@ -58,6 +59,46 @@ class ReleaseTests(TestCase):
     def setUpTestData(cls):
         # Use a new Django test DB. A missing release is a setup error, never an empty success.
         import_release(EXPORTS, SOURCE, SOURCE / "experiments")
+
+    @override_settings(PUBLIC_EDITION=True)
+    def test_public_sitemap_and_launch_feed(self):
+        origin = "https://wordnet.lang.org.ua"
+        self.assertContains(self.client.get("/robots.txt"), "Sitemap: " + origin + "/sitemap.xml")
+        with override_settings(PUBLIC_EDITION=False):
+            self.assertContains(self.client.get("/robots.txt"), "Disallow: /")
+        xml = ET.fromstring(self.client.get("/sitemap.xml").content)
+        locations = [e.text for e in xml.iter("{http://www.sitemaps.org/schemas/sitemap/0.9}loc")]
+        concepts = {origin + "/concept/" + key for key in Synset.objects.values_list("id", flat=True)}
+        self.assertEqual(len(concepts), 3558)
+        self.assertEqual(len(locations), len(set(locations)))
+        self.assertEqual(set(locations), concepts | {origin + path for path in ("/", "/about", "/browse", "/news/launch/")})
+        feed = self.client.get("/feed.xml")
+        atom = {"a": "http://www.w3.org/2005/Atom"}
+        root = ET.fromstring(feed.content)
+        self.assertEqual(root.find("a:link[@rel='hub']", atom).get("href"), "https://pubsubhubbub.appspot.com/")
+        self.assertEqual(root.find("a:link[@rel='self']", atom).get("href"), origin + "/feed.xml")
+        self.assertEqual(root.find("a:entry/a:link", atom).get("href"), origin + "/news/launch/")
+        launch = self.client.get("/news/launch/")
+        self.assertContains(launch, 'lang="en"')
+        self.assertContains(launch, "Словко відкриває український WordNet")
+
+    @override_settings(PUBLIC_EDITION=True)
+    def test_concepts_and_search_are_readable_without_scripts(self):
+        response = self.client.get("/concept/ukwn-04195686-n", {"q": "лист"})
+        self.assertContains(response, 'rel="canonical" href="https://wordnet.lang.org.ua/concept/ukwn-04195686-n"')
+        self.assertContains(response, "Плоский виріб")
+        self.assertContains(response, 'href="/concept/ukwn-00022119-n">артефакт')
+        self.assertNotIn("X-Robots-Tag", response.headers)
+        pilot = self.client.get("/concept/ukv40-ss-v19")
+        self.assertContains(pilot, 'href="/concept/ukv40-ss-v20">написати')
+        results = self.client.get("/browse", {"q": "лист"})
+        self.assertContains(results, 'href="/concept/ukwn-13173519-n"')
+        self.assertContains(results, 'href="/concept/ukwn-04195686-n"')
+        self.assertIn("noindex", results.headers["X-Robots-Tag"])
+        self.assertContains(self.client.get("/browse", {"filter": "disconnected"}), "375")
+        missing = self.client.get("/concept/missing")
+        self.assertContains(missing, "Поняття не знайдено", status_code=404)
+        self.assertIn("noindex", missing.headers["X-Robots-Tag"])
 
     def lookup(self, query="", **params):
         response = self.client.get(BASE + "/synsets", {"q": query, **params})
