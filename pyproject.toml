@@ -2,6 +2,7 @@
 name = "slovko-website"
 version = "0.1.0"
 description = "Read-only API and browser for the Ukrainian Slovko wordnet"
+license = "MIT"
 requires-python = ">=3.12"
 dependencies = [
     "Django>=5.2,<5.3",

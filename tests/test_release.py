@@ -9,7 +9,7 @@ from xml.etree import ElementTree as ET
 
 from django.test import SimpleTestCase, TestCase, override_settings
 
-from lexicon.citations import publications_for, snapshot_key
+from lexicon.citations import publications_for
 from lexicon.graph import navigation
 from lexicon.importer import import_release
 from lexicon.models import Release, Synset
@@ -108,20 +108,20 @@ class ReleaseTests(TestCase):
 
     def test_dois_identify_the_archived_data_and_software(self):
         release = Release.objects.get().metadata
-        data = {"kind": "dataset", "title": "Тестові дані", "creators": ["Тестовий автор"],
-                "year": 2026, "version": "test", "doi": "10.0000/test.dataset"}
-        software = {**data, "kind": "software", "title": "Тестовий код", "doi": "10.0000/test.software"}
-        records = {"datasets": {snapshot_key(release): [data]}, "software": [software]}
-        with patch("lexicon.citations.PUBLISHED", records):
-            response = self.client.get(BASE + "/dataset")
-            self.assertEqual(response.status_code, 200)
-            citations = response.json()["publications"]
-            self.assertEqual([r["doi"] for r in citations], [data["doi"], software["doi"]])
-            about = self.client.get("/about")
-            for r in citations:
-                self.assertContains(about, f'href="https://doi.org/{r["doi"]}"')
-            for change in ({"pilots": []}, {"resource_sha256": {}}, {"manifest_sha256": "different"}):
-                self.assertEqual([r["kind"] for r in publications_for({**release, **change})], ["software"])
+        response = self.client.get(BASE + "/dataset")
+        self.assertEqual(response.status_code, 200)
+        records = response.json()["publications"]
+        self.assertEqual([(r["kind"], r["doi"], r["files_access"], r["license"]) for r in records], [
+            ("dataset", "10.5281/zenodo.24724244", "restricted", None),
+            ("software", "10.5281/zenodo.24724246", "open", "MIT"),
+        ])
+        about = self.client.get("/about")
+        self.assertContains(about, "Ліцензія MIT.")
+        self.assertContains(about, "Ліцензію на файли ще не обрано.")
+        for r in records:
+            self.assertContains(about, f'href="https://doi.org/{r["doi"]}"')
+        for change in ({"pilots": []}, {"resource_sha256": {}}, {"manifest_sha256": "different"}):
+            self.assertEqual([r["kind"] for r in publications_for({**release, **change})], ["software"])
         with patch("lexicon.citations.PUBLISHED", {"datasets": {}, "software": []}):
             self.assertEqual(self.client.get(BASE + "/dataset").json()["publications"], [])
             self.assertNotContains(self.client.get("/about"), "Як цитувати Словко")

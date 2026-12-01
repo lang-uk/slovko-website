@@ -1,4 +1,32 @@
 {
-  "datasets": {},
-  "software": []
+  "datasets": {
+    "6cffaf13c22a8bc725e044541b1abed14c3a273bfcd08abe3fa183db24264230": [
+      {
+        "kind": "dataset",
+        "title": "Словко (Slovko) — набір даних українського WordNet",
+        "creators": [
+          "Chaplynskyi, Dmytro"
+        ],
+        "year": 2026,
+        "version": "2026-12-01",
+        "doi": "10.5281/zenodo.24724244",
+        "files_access": "restricted",
+        "license": null
+      }
+    ]
+  },
+  "software": [
+    {
+      "kind": "software",
+      "title": "Словко (Slovko) — вебсловник та API українського WordNet",
+      "creators": [
+        "Chaplynskyi, Dmytro"
+      ],
+      "year": 2026,
+      "version": "7ede2500ebf3",
+      "doi": "10.5281/zenodo.24724246",
+      "files_access": "open",
+      "license": "MIT"
+    }
+  ]
 }

@@ -36,7 +36,8 @@ function App({ route }) {
       {route.view === 'missing' && <div className="wrap inner-page"><h1>Сторінку не знайдено</h1><a href="/">На головну</a></div>}
     </main>
     <footer><div className="wrap footer-inner"><a className="footer-brand" href="/">Словко</a><span>Українська лексико-семантична мережа</span>
-      <a href="/about">Про випуск</a><a href="/news/launch/">Про запуск</a><a href={ROOT_API + '/docs'}>Документація API</a></div></footer>
+      {release.data?.publications?.length > 0 ? <a href="/about#citations">Як цитувати</a> : <a href="/about">Про випуск</a>}
+      <a href="/news/launch/">Про запуск</a><a href={ROOT_API + '/docs'}>Документація API</a></div></footer>
   </>;
 }
 function followLegacyLink() {

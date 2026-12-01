@@ -21,7 +21,9 @@ export default function About({ release }) {
         <ul>{data.publications.map(record => <li key={record.doi}>
           <strong>{record.kind === 'dataset' ? 'Набір даних' : 'Код сайту та API'}</strong><br />
           {record.creators.join(', ')} ({record.year}). <cite>{record.title}</cite>. Версія {record.version}. Zenodo.{' '}
-          <a href={record.url}>DOI {record.doi}</a>
+          <a href={record.url}>DOI {record.doi}</a><br />
+          <small>{record.files_access === 'open' ? 'Архів доступний для завантаження.' : 'Доступ до завантаження архіву обмежено.'}
+            {' '}{record.license ? 'Ліцензія ' + record.license + '.' : 'Ліцензію на файли ще не обрано.'}</small>
         </li>)}</ul>
       </section>}
       <section><h2>Іменниковий випуск</h2><p>У цій чернетці {format(s.nodes)} іменникових понять і {format(s.members)} входження слів у них. Вона охоплює лише частину української лексики. Порядок у покажчику залежить від місця в дереві, а в пошуку — від збігу із запитом.</p>
