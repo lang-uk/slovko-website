@@ -94,8 +94,10 @@ def launch(request):
 
 
 def robots(request):
-    rules = "Allow: /\n\nSitemap: " + ORIGIN + reverse("sitemap") if settings.PUBLIC_EDITION else "Disallow: /"
-    return HttpResponse("User-agent: *\n" + rules + "\n", content_type="text/plain; charset=utf-8")
+    if not settings.PUBLIC_EDITION:
+        return HttpResponse("User-agent: *\nDisallow: /\n", content_type="text/plain; charset=utf-8")
+    return render(request, "lexicon/robots.txt", {"sitemap": ORIGIN + reverse("sitemap")},
+                  content_type="text/plain; charset=utf-8")
 
 
 def xml_response(root, content_type):
