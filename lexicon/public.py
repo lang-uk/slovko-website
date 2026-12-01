@@ -8,6 +8,7 @@ from django.shortcuts import render
 from django.urls import reverse
 from django.utils.text import Truncator
 
+from .citations import publications_for
 from .models import Release, Synset
 from .search import Filter, PartOfSpeech, search
 
@@ -86,7 +87,7 @@ def about(request):
     if release is None:
         return unavailable(request)
     return page(request, "about", "Про дані", "Покриття українського WordNet і стан фахової перевірки.",
-                release=release)
+                release=release, publications=publications_for(release))
 
 
 def launch(request):

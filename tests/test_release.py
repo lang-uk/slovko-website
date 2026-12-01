@@ -9,6 +9,7 @@ from xml.etree import ElementTree as ET
 
 from django.test import SimpleTestCase, TestCase, override_settings
 
+from lexicon.citations import publications_for, snapshot_key
 from lexicon.graph import navigation
 from lexicon.importer import import_release
 from lexicon.models import Release, Synset
@@ -104,6 +105,26 @@ class ReleaseTests(TestCase):
         response = self.client.get(BASE + "/synsets", {"q": query, **params})
         self.assertEqual(response.status_code, 200)
         return response.json()
+
+    def test_dois_identify_the_archived_data_and_software(self):
+        release = Release.objects.get().metadata
+        data = {"kind": "dataset", "title": "Тестові дані", "creators": ["Тестовий автор"],
+                "year": 2026, "version": "test", "doi": "10.0000/test.dataset"}
+        software = {**data, "kind": "software", "title": "Тестовий код", "doi": "10.0000/test.software"}
+        records = {"datasets": {snapshot_key(release): [data]}, "software": [software]}
+        with patch("lexicon.citations.PUBLISHED", records):
+            response = self.client.get(BASE + "/dataset")
+            self.assertEqual(response.status_code, 200)
+            citations = response.json()["publications"]
+            self.assertEqual([r["doi"] for r in citations], [data["doi"], software["doi"]])
+            about = self.client.get("/about")
+            for r in citations:
+                self.assertContains(about, f'href="https://doi.org/{r["doi"]}"')
+            for change in ({"pilots": []}, {"resource_sha256": {}}, {"manifest_sha256": "different"}):
+                self.assertEqual([r["kind"] for r in publications_for({**release, **change})], ["software"])
+        with patch("lexicon.citations.PUBLISHED", {"datasets": {}, "software": []}):
+            self.assertEqual(self.client.get(BASE + "/dataset").json()["publications"], [])
+            self.assertNotContains(self.client.get("/about"), "Як цитувати Словко")
 
     def detail(self, key, suffix=""):
         response = self.client.get(f"{BASE}/synsets/{key}{suffix}")

@@ -5,6 +5,7 @@ from ninja.openapi.docs import Swagger
 from ninja.responses import Status
 from ninja.renderers import JSONRenderer
 
+from .citations import publications_for
 from .models import Release, Synset
 from .schemas import ConceptDetail, Dataset, Error, Navigation, Page, ValidationError
 from .search import Filter, PartOfSpeech, SUMMARY_FIELDS, search
@@ -43,7 +44,9 @@ NOT_FOUND = {"detail": "Поняття з таким ідентифікатор�
 def dataset(request):
     """Повертає іменниковий корінь і покриття в stats. Масив pilots містить обсяги пілотів, стан їх перегляду та контрольні суми."""
     info = Release.objects.values_list("metadata", flat=True).first()
-    return {**info, "public_edition": settings.PUBLIC_EDITION} if info else Status(503, UNAVAILABLE)
+    if not info:
+        return Status(503, UNAVAILABLE)
+    return {**info, "public_edition": settings.PUBLIC_EDITION, "publications": publications_for(info)}
 
 
 @api.get("/synsets", response={200: Page, 422: ValidationError, 503: Error},

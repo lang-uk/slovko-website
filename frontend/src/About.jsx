@@ -16,6 +16,14 @@ export default function About({ release }) {
     <p className="crumb"><a href="/">Словко</a><span>/</span>Про дані</p><h1>Про дані</h1>
     <p className="lead">Словко об’єднує українські слова за значеннями. Одне слово може входити до кількох понять, а одне поняття може мати кілька назв.</p>
     <div className="about-grid"><div>
+      {data.publications?.length > 0 && <section id="citations" aria-labelledby="citations-heading">
+        <h2 id="citations-heading">Як цитувати Словко</h2>
+        <ul>{data.publications.map(record => <li key={record.doi}>
+          <strong>{record.kind === 'dataset' ? 'Набір даних' : 'Код сайту та API'}</strong><br />
+          {record.creators.join(', ')} ({record.year}). <cite>{record.title}</cite>. Версія {record.version}. Zenodo.{' '}
+          <a href={record.url}>DOI {record.doi}</a>
+        </li>)}</ul>
+      </section>}
       <section><h2>Іменниковий випуск</h2><p>У цій чернетці {format(s.nodes)} іменникових понять і {format(s.members)} входження слів у них. Вона охоплює лише частину української лексики. Порядок у покажчику залежить від місця в дереві, а в пошуку — від збігу із запитом.</p>
         <p>Наприклад, слово <a href={browse({ q: 'чай' })}>чай</a> називає і напій, і висушене листя для його приготування. Кожне з цих значень має власну картку.</p>
       </section>

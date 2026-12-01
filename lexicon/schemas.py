@@ -60,7 +60,18 @@ class PilotCoverage(Schema):
     source_sha256: dict[str, str]
 
 
+class Publication(Schema):
+    kind: Literal["dataset", "software"]
+    title: str
+    creators: list[str]
+    year: int
+    version: str
+    doi: str = Field(description="DOI конкретної опублікованої версії в Zenodo.")
+    url: str = Field(description="Постійне посилання через doi.org.")
+
+
 class Dataset(Schema):
+    publications: list[Publication] = Field(description="Архівні публікації для цитування даних цієї збірки та програмного забезпечення.")
     revision: str
     exported_at: datetime
     verified_at: datetime

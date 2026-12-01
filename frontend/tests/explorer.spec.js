@@ -4,6 +4,24 @@ test.afterEach(async ({ page }) => {
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBeTruthy();
 });
 
+test('show separate version DOI links for the dataset and the software', async ({ page }) => {
+  await page.route('**/api/v1/dataset', async route => {
+    const response = await route.fetch();
+    const dataset = await response.json();
+    const publications = ['dataset', 'software'].map(kind => ({
+      kind, title: kind === 'dataset' ? 'Тестові дані' : 'Тестовий код', creators: ['Тестовий автор'],
+      version: 'test', year: 2026, doi: '10.0000/test.' + kind, url: 'https://doi.org/10.0000/test.' + kind,
+    }));
+    await route.fulfill({ response, json: { ...dataset, publications } });
+  });
+  await page.goto('/about#citations');
+  const citations = page.getByRole('region', { name: 'Як цитувати Словко' });
+  for (const [kind, label] of [['dataset', 'Набір даних'], ['software', 'Код сайту та API']]) {
+    await expect(citations.getByRole('listitem').filter({ hasText: label }).getByRole('link'))
+      .toHaveAttribute('href', 'https://doi.org/10.0000/test.' + kind);
+  }
+});
+
 test.describe('public HTML', () => {
   test.use({ javaScriptEnabled: false });
 
