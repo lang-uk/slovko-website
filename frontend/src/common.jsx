@@ -1,5 +1,6 @@
 import { useEffect, useId, useState } from 'react';
 import { AlertCircle, Search, X } from 'lucide-react';
+import labels from '../../lexicon/labels.json';
 
 export const ROOT_API = '/api/v1';
 export const partsOfSpeech = { all: 'Усі частини мови', n: 'Іменники', v: 'Дієслова', a: 'Прикметники' };
@@ -126,15 +127,7 @@ export function Tags({ item }) {
   return tags.length > 0 && <div className="tags">{tags.map(t => <span key={t}>{t}</span>)}</div>;
 }
 
-export const sourceNames = {
-  sum: 'СУМ-20', vesum: 'ВЕСУМ', ulif: 'УЛІФ', pwn: 'Princeton WordNet 3.1',
-  ili: 'Міжмовний індекс (ILI)', oewn: 'Open English WordNet', wikidata: 'Wikidata',
-  ukwikt: 'Вікісловник', synonimy_info: 'Словник синонімів', antonimy_info: 'Словник антонімів',
-  external_fragment: 'Зовнішнє джерело', ukwn: 'Словко', grac: 'ГРАК',
-  mph: 'Словник синонімів МФС', pol: 'Словник синонімів Л. Полюги',
-};
-
-export const linkKinds = { record: 'стаття', lookup: 'пошук слова', resource: 'сторінка ресурсу', counterpart: 'запис в Open English WordNet' };
+export const { sourceNames, linkKinds, relationNames, pilotRelations, pairOutcomes } = labels;
 
 export function DictionaryLinks({ node }) {
   if (!node.dictionary_entries.length) return null;

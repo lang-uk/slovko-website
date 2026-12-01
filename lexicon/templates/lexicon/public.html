@@ -14,8 +14,8 @@
   <meta property="og:title" content="{{ title }} · Словко">
   <meta property="og:description" content="{{ description }}">
   <meta property="og:url" content="{{ canonical }}">
-  {% for file in assets.css %}<link rel="stylesheet" href="/{{ file }}">{% endfor %}
-  {% if view != 'launch' and assets.file %}<script type="module" crossorigin src="/{{ assets.file }}"></script>{% endif %}
+  {% for href in assets.styles %}<link rel="stylesheet" href="{{ href }}">{% endfor %}
+  {% if view != 'launch' %}{% for src in assets.modules %}<script type="module" crossorigin src="{{ src }}"></script>{% endfor %}{% endif %}
 </head>
 <body><div id="root">
   <a class="skip" href="#main">До вмісту</a>
@@ -33,7 +33,7 @@
         {% if row.connected == False %}<p>Для цього іменникового поняття ще немає перевіреного шляху до кореня.</p>{% endif %}
         {% if data.parents %}<section class="detail-block"><h2>Ширші поняття</h2><ul>{% for item in data.parents %}<li><a href="{% url 'concept' item.id %}">{{ item.label }}</a></li>{% endfor %}</ul></section>{% endif %}
         {% if data.children %}<section class="detail-block"><h2>Вужчі поняття</h2><ul>{% for item in data.children %}<li><a href="{% url 'concept' item.id %}">{{ item.label }}</a></li>{% endfor %}</ul></section>{% endif %}
-        {% if row.pos != 'n' and data.relations %}<section class="detail-block"><h2>Пов’язані значення</h2><ul>{% for edge in data.relations %}<li><a href="{% url 'concept' edge.other.concept_id %}">{{ edge.other.lemma }}</a></li>{% endfor %}</ul></section>{% endif %}
+        {% include "lexicon/concept_links.html" %}
         <p><a href="/api/v1/synsets/{{ row.id }}">Повна картка у форматі JSON</a> · <a class="u-url u-uid" rel="bookmark" href="{% url 'concept' row.id %}">Постійне посилання</a> · <a href="/about">Стан перевірки</a></p>
       </article>
     {% elif view == 'browse' %}

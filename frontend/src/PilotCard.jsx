@@ -1,23 +1,16 @@
 import { BookOpen, ChevronDown, ChevronRight, FileJson, GitBranch, Link2 } from 'lucide-react';
-import { browse, concept, DictionaryLinks, pilotParts, ROOT_API, sourceNames } from './common';
+import { browse, concept, DictionaryLinks, pairOutcomes, pilotParts, pilotRelations, ROOT_API, sourceNames } from './common';
 
 const aspects = { imperfective: 'Недоконаний вид', perfective: 'Доконаний вид' };
 const domains = {
   motion: 'Рух', speech: 'Мовлення й письмо', perception: 'Сприйняття', change_of_state: 'Зміна стану',
   colour: 'Колір', age: 'Вік', temperature: 'Температура',
 };
-const outcomes = { accepted: 'Прийнято', rejected: 'Відхилено', pending: 'На перевірці', separate: 'Значення розмежовано' };
-
 function relationGroup(edge) {
-  if (edge.category === 'troponymy') {
-    return edge.type === 'hypernym' ? 'Спосіб дії' : 'Способи виконання дії';
-  }
-  if (edge.category === 'aspect') return 'Видова пара';
-  if (edge.type === 'similar') return edge.direction === 'outgoing' ? 'Основне значення групи' : 'Залежні значення групи';
-  return {
-    hypernym: 'Ширша дія', hyponym: 'Вужчі дії', onset_of: 'Дія, що починається', has_onset: 'Початок дії',
-    near_synonym: 'Близькі значення', antonym: 'Протиставлення',
-  }[edge.type];
+  if (edge.category === 'troponymy') return pilotRelations.troponymy[edge.type];
+  if (edge.category === 'aspect') return pilotRelations.aspect;
+  if (edge.type === 'similar') return pilotRelations.similar[edge.direction];
+  return pilotRelations[edge.type];
 }
 
 function PilotLinks({ node, context }) {
@@ -63,11 +56,14 @@ function PairDecisions({ cases, context }) {
   return <details className="fold"><summary><span>Перевірені пари <small>{cases.length}</small></span>
     <ChevronDown size={17} aria-hidden="true" /></summary>
     <div className="fold-content">{cases.map(c => <section className="review-item" key={c.id}>
-      <strong>{outcomes[c.status]}</strong>
+      <strong>{pairOutcomes[c.status]}</strong>
       <p><a href={concept(c.left.concept_id, context)}>{c.left.lemma}</a> / <a href={concept(c.right.concept_id, context)}>{c.right.lemma}</a></p>
       {c.reason && <p>{c.reason}</p>}
       {c.probe && <p><small>Приклад, складений для перевірки</small><br />{c.probe}</p>}
       {c.review_note && <p><small>Коментар другого рецензента</small><br />{c.review_note}</p>}
+      {c.evidence?.length > 0 && <ul>{c.evidence.map(e => <li key={e.source + e.line + e.selector + e.role}>
+        {e.url ? <a href={e.url}>{sourceNames[e.source] || e.source}</a> : sourceNames[e.source] || e.source}
+        {' · '}<code>{e.selector}</code></li>)}</ul>}
       {c.resolution && c.resolution !== 'Concordant independent judgments.' && <p>
         <small>Остаточне рішення в джерелі</small><br /><span lang="en">{c.resolution}</span></p>}
     </section>)}</div>

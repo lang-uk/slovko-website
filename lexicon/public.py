@@ -1,5 +1,4 @@
 """Public HTML representations of the same release served by the read API."""
-import json
 from xml.etree import ElementTree as ET
 
 from django.conf import settings
@@ -9,7 +8,10 @@ from django.urls import reverse
 from django.utils.text import Truncator
 
 from .citations import publications_for
+from .entrypoints import frontend_assets
+from .graph import HIERARCHY
 from .models import Release, Synset
+from .resources import PWN_RELEASE
 from .search import Filter, PartOfSpeech, search
 
 ORIGIN = "https://wordnet.lang.org.ua"
@@ -24,13 +26,8 @@ PARTS = {"n": "Іменник", "v": "Дієслово", "a": "Прикметн�
 
 
 def page(request, view, title, description="", *, status=200, **context):
-    try:
-        manifest = json.loads((settings.FRONTEND_DIST / ".vite" / "manifest.json").read_text(encoding="utf-8"))
-        assets = manifest["index.html"]
-    except FileNotFoundError:
-        assets = {}
     response = render(request, "lexicon/public.html", {
-        "view": view, "title": title, "description": description, "assets": assets,
+        "view": view, "title": title, "description": description, "assets": frontend_assets(),
         "canonical": ORIGIN + request.path, **context,
     }, status=status)
     if status != 200 or not settings.PUBLIC_EDITION or (view == "browse" and request.GET):
@@ -53,7 +50,16 @@ def concept(request, concept_id):
     data = row.record.payload
     title = row.label if row.label_kind == "lemma" else "Поняття за описом"
     title += " — " + Truncator(row.definition).chars(80)
-    return page(request, "concept", title, row.definition, row=row, part=PARTS[row.pos], data=data)
+    near, related = [], []
+    if row.pos == "n":
+        for edge in data["relations"]:
+            if edge["type"] == "near_synonym":
+                near.append(edge)
+            elif edge["type"] not in HIERARCHY:
+                related.append(edge)
+    return page(request, "concept", title, row.definition, row=row, part=PARTS[row.pos], data=data,
+                noun_groups=[("Близькі за значенням слова", near), ("Пов’язані поняття", related)],
+                pwn_release=PWN_RELEASE)
 
 
 def browse(request):

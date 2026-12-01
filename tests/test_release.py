@@ -101,6 +101,19 @@ class ReleaseTests(TestCase):
         self.assertContains(missing, "Поняття не знайдено", status_code=404)
         self.assertIn("noindex", missing.headers["X-Robots-Tag"])
 
+    def test_deep_pages_load_the_same_bundle_as_the_built_homepage(self):
+        with TemporaryDirectory() as directory, override_settings(FRONTEND_DIST=Path(directory)):
+            dist = Path(directory)
+            (dist / "index.html").write_text('<script type="module" src="/assets/new.js"></script>'
+                                             '<link rel="stylesheet" href="/assets/new.css">')
+            (dist / ".vite").mkdir()
+            (dist / ".vite/manifest.json").write_text('{"index.html":{"file":"assets/old.js"}}')
+            for url in ("/concept/ukwn-04195686-n", "/browse", "/about"):
+                page = self.client.get(url)
+                self.assertContains(page, 'src="/assets/new.js"')
+                self.assertContains(page, 'href="/assets/new.css"')
+                self.assertNotContains(page, "old.js")
+
     def lookup(self, query="", **params):
         response = self.client.get(BASE + "/synsets", {"q": query, **params})
         self.assertEqual(response.status_code, 200)

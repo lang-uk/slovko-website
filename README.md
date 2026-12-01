@@ -88,3 +88,5 @@ make test
 ## Серверна версія
 
 Точка входу Gunicorn — `config.wsgi:application`. Налаштування `config.production` читають `DJANGO_SECRET_KEY`, `DJANGO_ALLOWED_HOSTS` і шлях до підготовленої бази `SLOVKO_DB`. Перед запуском зберіть клієнт командою `npm --prefix frontend run build` і виконайте `python manage.py collectstatic --noinput` для ресурсів Swagger. WhiteNoise обслуговує обидва набори файлів. Базу можна змонтувати лише для читання. Довірений зворотний проксі завершує TLS і встановлює заголовок `X-Forwarded-Proto`.
+
+Сторінки понять, пошуку та цитування беруть адреси JavaScript і CSS із зібраного `frontend/dist/index.html`. Після оновлення виконайте `SLOVKO_TEST_URL=https://wordnet.lang.org.ua npm --prefix frontend run test:e2e`. Перевірки відкривають картки напряму, звіряють посилання на джерела й пов’язані поняття з API та читають мікроформати до і після запуску JavaScript. [Картка «лист»](https://wordnet.lang.org.ua/concept/ukwn-04195686-n)

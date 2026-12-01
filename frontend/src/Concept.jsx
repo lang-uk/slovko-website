@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { BookOpen, ChevronDown, ChevronLeft, ChevronRight, Copy, FileJson, GitBranch, Link2 } from 'lucide-react';
-import { browse, concept, DictionaryLinks, linkKinds, RequestState, ROOT_API, sourceNames, statuses, Tags, useJson } from './common';
+import { browse, concept, DictionaryLinks, linkKinds, relationNames, RequestState, ROOT_API, sourceNames, statuses, Tags, useJson } from './common';
 import PilotCard from './PilotCard';
 
 const origins = { attested: 'Засвідчений приклад', adapted: 'Адаптований приклад', constructed: 'Створений приклад' };
@@ -9,16 +9,6 @@ const dimensions = {
   hierarchy: 'Ієрархія', optional_relations: 'Додаткові зв’язки',
 };
 const verdicts = { uncertain: 'Є невизначеність', issue: 'Є застереження', pass: 'Переглянуто', not_applicable: 'Не застосовується' };
-const relationNames = {
-  near_synonym: ['Близьке значення', 'Близьке значення'], ir_synonym: ['Синонімічне значення', 'Синонімічне значення'],
-  antonym: ['Протилежне значення', 'Протилежне значення'],
-  domain_topic: ['Тематична галузь', 'Поняття цієї галузі'],
-  holo_part: ['Ціле для цієї частини', 'Частина цього цілого'], mero_part: ['Частина цього цілого', 'Ціле для цієї частини'],
-  holo_member: ['Група для цього члена', 'Член цієї групи'], mero_member: ['Член цієї групи', 'Група для цього члена'],
-  holo_substance: ['Ціле з цієї речовини', 'Складова речовина'], mero_substance: ['Складова речовина', 'Ціле з цієї речовини'],
-  hypernym: ['Ширше поняття'], hyponym: ['Вужче поняття'],
-  instance_hypernym: ['Клас для цього об’єкта'], instance_hyponym: ['Окремий об’єкт цього класу'],
-};
 const hierarchyTypes = new Set(['hypernym', 'hyponym', 'instance_hypernym', 'instance_hyponym']);
 
 function Fold({ title, count, children }) {
@@ -103,6 +93,7 @@ function Alignments({ node }) {
           {a.words.length > 0 && <p lang="en">{a.words.join(', ')}</p>}
           {a.gloss && <details className="english-gloss"><summary>Англійське тлумачення</summary><p lang="en">{a.gloss}</p></details>}
           {a.uk_wikipedia && <a className="small" href={'https://uk.wikipedia.org/wiki/' + encodeURIComponent(a.uk_wikipedia)} rel="noreferrer">Вікіпедія · {a.uk_wikipedia.replaceAll('_', ' ')}</a>}
+          {a.en_wikipedia && <p><a className="small" href={'https://en.wikipedia.org/wiki/' + encodeURIComponent(a.en_wikipedia)} rel="noreferrer">Англійська Вікіпедія · <span lang="en">{a.en_wikipedia.replaceAll('_', ' ')}</span></a></p>}
         </div>
         <div className="alignment-status">
           <span>{a.status === 'derived' ? 'За ідентифікатором ' + a.via : a.status === 'needs_scope_review' ? 'Межі значення перевіряють' : 'Запис випуску'}</span>
