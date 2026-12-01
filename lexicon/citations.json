@@ -4,10 +4,10 @@
       {
         "kind": "dataset",
         "title": "Словко (Slovko) — набір даних українського WordNet",
-        "creators": [
-          "Chaplynskyi, Dmytro"
+        "authors": [
+          {"name": "Chaplynskyi, Dmytro", "url": "https://orcid.org/0009-0000-0869-0999"}
         ],
-        "year": 2026,
+        "publication_date": "2026-12-01",
         "version": "2026-12-01",
         "doi": "10.5281/zenodo.24724244",
         "files_access": "restricted",
@@ -19,10 +19,10 @@
     {
       "kind": "software",
       "title": "Словко (Slovko) — вебсловник та API українського WordNet",
-      "creators": [
-        "Chaplynskyi, Dmytro"
+      "authors": [
+        {"name": "Chaplynskyi, Dmytro", "url": "https://orcid.org/0009-0000-0869-0999"}
       ],
-      "year": 2026,
+      "publication_date": "2026-12-01",
       "version": "7ede2500ebf3",
       "doi": "10.5281/zenodo.24724246",
       "files_access": "open",

@@ -25,33 +25,42 @@
   </div></header>
   <main id="main" class="wrap inner-page" tabindex="-1">
     {% if view == 'concept' %}
-      <p class="crumb"><a href="/browse">Покажчик</a><span>/</span>{{ part }}{% if row.pos != 'n' %} · Пілот{% endif %}</p>
-      <h1>{% if row.label_kind == 'lemma' %}{{ row.label }}{% else %}Поняття за описом{% endif %}</h1>
-      <p class="lead">{{ row.definition }}</p>
-      {% if row.lemmas %}<p><strong>Слова цього значення</strong> · {{ row.lemmas|join:", " }}</p>{% endif %}
-      {% if row.connected == False %}<p>Для цього іменникового поняття ще немає перевіреного шляху до кореня.</p>{% endif %}
-      {% if data.parents %}<section class="detail-block"><h2>Ширші поняття</h2><ul>{% for item in data.parents %}<li><a href="{% url 'concept' item.id %}">{{ item.label }}</a></li>{% endfor %}</ul></section>{% endif %}
-      {% if data.children %}<section class="detail-block"><h2>Вужчі поняття</h2><ul>{% for item in data.children %}<li><a href="{% url 'concept' item.id %}">{{ item.label }}</a></li>{% endfor %}</ul></section>{% endif %}
-      {% if row.pos != 'n' and data.relations %}<section class="detail-block"><h2>Пов’язані значення</h2><ul>{% for edge in data.relations %}<li><a href="{% url 'concept' edge.other.concept_id %}">{{ edge.other.lemma }}</a></li>{% endfor %}</ul></section>{% endif %}
-      <p><a href="/api/v1/synsets/{{ row.id }}">Повна картка у форматі JSON</a> · <a href="/about">Стан перевірки</a></p>
+      <article class="h-entry">
+        <p class="crumb"><a href="/browse">Покажчик</a><span>/</span><span class="p-category">{{ part }}</span>{% if row.pos != 'n' %} · Пілот{% endif %}</p>
+        <h1{% if row.label_kind == 'lemma' %} class="p-name"{% endif %}>{% if row.label_kind == 'lemma' %}{{ row.label }}{% else %}Поняття за описом{% endif %}</h1>
+        <p class="lead p-summary{% if row.label_kind == 'description' %} p-name{% endif %}">{{ row.definition }}</p>
+        {% if row.lemmas %}<p><strong>Слова цього значення</strong> · {{ row.lemmas|join:", " }}</p>{% endif %}
+        {% if row.connected == False %}<p>Для цього іменникового поняття ще немає перевіреного шляху до кореня.</p>{% endif %}
+        {% if data.parents %}<section class="detail-block"><h2>Ширші поняття</h2><ul>{% for item in data.parents %}<li><a href="{% url 'concept' item.id %}">{{ item.label }}</a></li>{% endfor %}</ul></section>{% endif %}
+        {% if data.children %}<section class="detail-block"><h2>Вужчі поняття</h2><ul>{% for item in data.children %}<li><a href="{% url 'concept' item.id %}">{{ item.label }}</a></li>{% endfor %}</ul></section>{% endif %}
+        {% if row.pos != 'n' and data.relations %}<section class="detail-block"><h2>Пов’язані значення</h2><ul>{% for edge in data.relations %}<li><a href="{% url 'concept' edge.other.concept_id %}">{{ edge.other.lemma }}</a></li>{% endfor %}</ul></section>{% endif %}
+        <p><a href="/api/v1/synsets/{{ row.id }}">Повна картка у форматі JSON</a> · <a class="u-url u-uid" rel="bookmark" href="{% url 'concept' row.id %}">Постійне посилання</a> · <a href="/about">Стан перевірки</a></p>
+      </article>
     {% elif view == 'browse' %}
-      <h1>Покажчик понять</h1>
-      <form action="/browse" method="get" role="search">
-        <label>Слово, опис або ID <input name="q" type="search" maxlength="200" value="{{ query }}"></label>
-        {% if pos != 'all' %}<input type="hidden" name="pos" value="{{ pos }}">{% endif %}
-        {% if scope != 'all' %}<input type="hidden" name="filter" value="{{ scope }}">{% endif %}
-        <button class="btn primary" type="submit">Знайти</button>
-      </form>
-      <p><a href="/browse?pos=n">Іменники</a> · <a href="/browse?pos=v">Дієслова</a> · <a href="/browse?pos=a">Прикметники</a> · <a href="/browse?filter=disconnected">Без шляху до кореня</a></p>
-      <p>Знайдено понять — {{ results.total }}.</p>
-      <ul class="result-list">{% for item in results.items %}<li><a class="result-row" href="{% url 'concept' item.id %}"><div><h3>{{ item.label }}</h3><p>{{ item.definition }}</p></div></a></li>{% empty %}<li>Збігів не знайдено.</li>{% endfor %}</ul>
-      <nav class="pager" aria-label="Сторінки результатів">{% if previous %}<a href="{{ previous }}">Попередня</a>{% endif %}{% if following %}<a href="{{ following }}">Наступна</a>{% endif %}</nav>
+      <div class="h-feed">
+        <h1 class="p-name">{% if query %}Результати пошуку{% else %}Покажчик понять{% endif %}</h1>
+        <form action="/browse" method="get" role="search">
+          <label>Слово, опис або ID <input name="q" type="search" maxlength="200" value="{{ query }}"></label>
+          {% if pos != 'all' %}<input type="hidden" name="pos" value="{{ pos }}">{% endif %}
+          {% if scope != 'all' %}<input type="hidden" name="filter" value="{{ scope }}">{% endif %}
+          <button class="btn primary" type="submit">Знайти</button>
+        </form>
+        <p><a href="/browse?pos=n">Іменники</a> · <a href="/browse?pos=v">Дієслова</a> · <a href="/browse?pos=a">Прикметники</a> · <a href="/browse?filter=disconnected">Без шляху до кореня</a></p>
+        <p>Знайдено понять — {{ results.total }}.</p>
+        <ul class="result-list">{% for item in results.items %}
+          <li class="h-entry"><a class="result-row u-url u-uid" href="{% url 'concept' item.id %}"><div>
+            <h3{% if item.label_kind == 'lemma' %} class="p-name"{% endif %}>{% if item.label_kind == 'lemma' %}{{ item.exact_lemmas.0|default:item.label }}{% else %}Поняття за описом{% endif %}</h3>
+            <p class="p-summary{% if item.label_kind == 'description' %} p-name{% endif %}">{{ item.definition }}</p>
+          </div></a></li>{% empty %}<li>Збігів не знайдено.</li>{% endfor %}</ul>
+        <nav class="pager" aria-label="Сторінки результатів">{% if previous %}<a href="{{ previous }}">Попередня</a>{% endif %}{% if following %}<a href="{{ following }}">Наступна</a>{% endif %}</nav>
+      </div>
     {% elif view == 'about' %}
       <h1>Про дані Словка</h1>
       {% if publications %}<section id="citations" aria-labelledby="citations-heading">
         <h2 id="citations-heading">Як цитувати Словко</h2><ul>
-        {% for record in publications %}<li><strong>{% if record.kind == 'dataset' %}Набір даних{% else %}Код сайту та API{% endif %}</strong><br>
-          {{ record.creators|join:", " }} ({{ record.year|stringformat:"d" }}). <cite>{{ record.title }}</cite>. Версія {{ record.version }}. Zenodo. <a href="{{ record.url }}">DOI {{ record.doi }}</a><br>
+        {% for record in publications %}<li class="h-cite"><strong>{% if record.kind == 'dataset' %}Набір даних{% else %}Код сайту та API{% endif %}</strong><br>
+          {% for author in record.authors %}<span class="p-author h-card">{% if author.url %}<a class="p-name u-url u-uid" href="{{ author.url }}">{{ author.name }}</a>{% else %}<span class="p-name">{{ author.name }}</span>{% endif %}</span>{% if not forloop.last %}, {% endif %}{% endfor %}
+          (<time class="dt-published" datetime="{{ record.publication_date }}">{{ record.year|stringformat:"d" }}</time>). <cite class="p-name">{{ record.title }}</cite>. Версія {{ record.version }}. <span class="p-publication">Zenodo</span>. <a class="u-url" href="{{ record.url }}">DOI {{ record.doi }}</a><br>
           <small>{% if record.files_access == 'open' %}Архів доступний для завантаження.{% else %}Доступ до завантаження архіву обмежено.{% endif %} {% if record.license %}Ліцензія {{ record.license }}.{% else %}Ліцензію на файли ще не обрано.{% endif %}</small></li>{% endfor %}
         </ul></section>{% endif %}
       <p>Іменниковий випуск охоплює {{ release.stats.nodes }} понять. Для {{ release.stats.connected }} із них перевірено шлях до кореня «сутність». Решту {{ release.stats.disconnected }} можна знайти в пошуку та переглянути їхні місцеві зв’язки.</p>
@@ -59,18 +68,20 @@
       <p>Слова, визначення й зв’язки переглянули мовні моделі. Це дослідницька чернетка, що потребує фахової перевірки.</p>
       <p><a href="/api/v1/dataset">Походження й підрахунки в API</a> · <a href="/news/launch/">Оголошення про запуск</a></p>
     {% elif view == 'launch' %}
-      <article class="about-page">
-        <p class="crumb"><a href="/">Словко</a><span>/</span><time datetime="2026-12-01">1 грудня 2026 року</time></p>
-        <h1>{{ title }}</h1>
-        <p class="lead">Що об’єднує листок на дереві й аркуш паперу? У Словку обидва значення можна знайти за словом «лист». Кожне має власне визначення, зв’язки й постійне посилання.</p>
-        <section class="detail-block"><h2>З чого почати</h2>
-          <p>Відкрийте <a href="/browse?q=лист">два значення слова «лист»</a>. Від <a href="/concept/ukwn-04195686-n">листа як плоского виробу</a> можна піднятися до ширшого поняття «артефакт». У дієслівному пілоті простежте пару <a href="/concept/ukv40-ss-v19">«писати» і «написати»</a>, а в прикметниковому порівняйте <a href="/browse?q=білий&amp;pos=a">значення слова «білий»</a>.</p>
-          <p>На час запуску словник містить 3 500 іменникових понять, 39 дієслівних і 19 прикметникових. У пошуку є й <a href="/browse?filter=disconnected">375 іменникових понять без перевіреного шляху до кореня</a>. Слова та зв’язки переглянули мовні моделі. Попереду фахова перевірка.</p>
-        </section>
-        <section class="detail-block" lang="en"><h2>Slovko, a Ukrainian WordNet, is now online</h2>
-          <p>Explore 3,558 concepts by Ukrainian word or definition. Try “лист” to see how one word can mean a plant leaf or a flat sheet. Each sense has its own page, and broader and narrower concepts link to one another.</p>
-          <p>The launch edition covers 3,500 noun concepts and two pilots with 39 verb and 19 adjective concepts. The records are a model-reviewed research draft awaiting expert review. The <a href="/api/v1/docs">documented read-only API</a> requires no key.</p>
-        </section>
+      <article class="about-page h-entry">
+        <p class="crumb"><a class="p-author" href="/">Словко</a><span>/</span><a class="u-url u-uid" rel="bookmark" href="{% url 'launch' %}"><time class="dt-published" datetime="{{ published }}">1 грудня 2026 року</time></a></p>
+        <h1 class="p-name">{{ title }}</h1>
+        <div class="e-content">
+          <p class="lead p-summary">Що об’єднує листок на дереві й аркуш паперу? У Словку обидва значення можна знайти за словом «лист». Кожне має власне визначення, зв’язки й постійне посилання.</p>
+          <section class="detail-block"><h2>З чого почати</h2>
+            <p>Відкрийте <a href="/browse?q=лист">два значення слова «лист»</a>. Від <a href="/concept/ukwn-04195686-n">листа як плоского виробу</a> можна піднятися до ширшого поняття «артефакт». У дієслівному пілоті простежте пару <a href="/concept/ukv40-ss-v19">«писати» і «написати»</a>, а в прикметниковому порівняйте <a href="/browse?q=білий&amp;pos=a">значення слова «білий»</a>.</p>
+            <p>На час запуску словник містить 3 500 іменникових понять, 39 дієслівних і 19 прикметникових. У пошуку є й <a href="/browse?filter=disconnected">375 іменникових понять без перевіреного шляху до кореня</a>. Слова та зв’язки переглянули мовні моделі. Попереду фахова перевірка.</p>
+          </section>
+          <section class="detail-block" lang="en"><h2>Slovko, a Ukrainian WordNet, is now online</h2>
+            <p>Explore 3,558 concepts by Ukrainian word or definition. Try “лист” to see how one word can mean a plant leaf or a flat sheet. Each sense has its own page, and broader and narrower concepts link to one another.</p>
+            <p>The launch edition covers 3,500 noun concepts and two pilots with 39 verb and 19 adjective concepts. The records are a model-reviewed research draft awaiting expert review. The <a href="/api/v1/docs">documented read-only API</a> requires no key.</p>
+          </section>
+        </div>
         <p><a href="/about">Про дані й перевірку</a> · <a href="/api/v1/openapi.json">OpenAPI</a> · <a href="/feed.xml">Стрічка новин Atom</a></p>
       </article>
     {% else %}

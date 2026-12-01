@@ -1,6 +1,7 @@
 """Version DOIs published for the explorer and verified data snapshots."""
 import hashlib
 import json
+from datetime import date
 from pathlib import Path
 
 PUBLISHED = json.loads(Path(__file__).with_name("citations.json").read_text(encoding="utf-8"))
@@ -16,4 +17,12 @@ def snapshot_key(metadata):
 
 def publications_for(metadata):
     records = PUBLISHED["datasets"].get(snapshot_key(metadata), []) + PUBLISHED["software"]
-    return [{**record, "url": "https://doi.org/" + record["doi"]} for record in records]
+    return [
+        {
+            **record,
+            "creators": [author["name"] for author in record["authors"]],
+            "year": date.fromisoformat(record["publication_date"]).year,
+            "url": "https://doi.org/" + record["doi"],
+        }
+        for record in records
+    ]

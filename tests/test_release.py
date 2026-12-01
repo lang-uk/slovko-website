@@ -119,6 +119,9 @@ class ReleaseTests(TestCase):
         self.assertContains(about, "Ліцензія MIT.")
         self.assertContains(about, "Ліцензію на файли ще не обрано.")
         for r in records:
+            self.assertEqual(r["authors"], [{"name": "Chaplynskyi, Dmytro", "url": "https://orcid.org/0009-0000-0869-0999"}])
+            self.assertEqual(r["creators"], [r["authors"][0]["name"]])
+            self.assertEqual((r["publication_date"], r["year"]), ("2026-12-01", 2026))
             self.assertContains(about, f'href="https://doi.org/{r["doi"]}"')
         for change in ({"pilots": []}, {"resource_sha256": {}}, {"manifest_sha256": "different"}):
             self.assertEqual([r["kind"] for r in publications_for({**release, **change})], ["software"])

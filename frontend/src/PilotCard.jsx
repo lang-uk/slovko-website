@@ -77,12 +77,12 @@ function PairDecisions({ cases, context }) {
 export default function PilotCard({ node, context, permalink }) {
   const first = node.readings[0];
   const domain = domains[first.domain || node.decisions[0]?.domain];
-  return <div className="concept-layout">
+  return <article className="concept-layout h-entry">
     <header className="concept-heading">
-      <div className="pilot-heading"><span className="part-of-speech"><BookOpen size={15} aria-hidden="true" />{pilotParts[node.pos]}</span>
+      <div className="pilot-heading"><span className="part-of-speech p-category"><BookOpen size={15} aria-hidden="true" />{pilotParts[node.pos]}</span>
         <span className="pilot-label">Пілот</span>{domain && <span className="subtle">{domain}</span>}</div>
-      <h1>{node.label}</h1>{permalink}
-      <p className="definition">{node.definition}</p>
+      <h1 className="p-name">{node.label}</h1>{permalink}
+      <p className="definition p-summary">{node.definition}</p>
       <h2 className="member-title">Слова в цьому значенні</h2>
       <div className="member-list">{node.readings.map(r => <a key={r.id} href={browse({ q: r.lemma, pos: node.pos })}>
         {r.lemma}{r.aspect && <small>{aspects[r.aspect]}</small>}</a>)}</div>
@@ -95,7 +95,7 @@ export default function PilotCard({ node, context, permalink }) {
       <PairDecisions cases={node.decisions} context={context} />
       <p className="pilot-review">Пілот переглянули мовні моделі. Значення й зв’язки ще потребують фахової перевірки. <a href="/about">Про дані</a></p>
       <div className="record-end"><FileJson size={16} aria-hidden="true" /><a href={ROOT_API + '/synsets/' + encodeURIComponent(node.id)}>Це поняття у форматі JSON</a>
-        <Link2 size={16} aria-hidden="true" /><a href={concept(node.id)}>Постійне посилання</a></div>
+        <Link2 size={16} aria-hidden="true" /><a className="u-url u-uid" rel="bookmark" href={concept(node.id)}>Постійне посилання</a></div>
     </div>
-  </div>;
+  </article>;
 }

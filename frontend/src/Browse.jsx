@@ -11,12 +11,16 @@ function ResultsGroup({ title, items, route }) {
     <ul className="result-list">{items.map(item => {
       const label = item.exact_lemmas[0] || item.label;
       const others = item.lemmas.filter(w => w !== label);
-      return <li key={item.id}><a href={concept(item.id, route)} className="result-row">
+      const described = item.label_kind === 'description';
+      return <li key={item.id} className="h-entry"><a href={concept(item.id, route)} className="result-row">
         <div>
-          <h3>{item.label_kind === 'description' ? 'Поняття за описом' : label}
+          <h3>
+            <data className="u-url u-uid" value={concept(item.id)}>
+              <span className={described ? undefined : 'p-name'}>{described ? 'Поняття за описом' : label}</span>
+            </data>
             {others.length > 0 && <small> · {others.join(', ')}</small>}
           </h3>
-          <p>{item.definition}</p>
+          <p className={described ? 'p-summary p-name' : 'p-summary'}>{item.definition}</p>
           <Tags item={item} />
         </div><ChevronRight size={19} aria-hidden="true" />
       </a></li>;
@@ -41,9 +45,9 @@ export default function Browse({ route }) {
   const data = result.data;
   const exact = data?.items.filter(item => item.exact_lemmas.length);
   const other = data?.items.filter(item => !item.exact_lemmas.length);
-  return <div className="wrap inner-page browse-page">
+  return <div className="wrap inner-page browse-page h-feed">
     <p className="crumb"><a href="/">Словко</a><span>/</span>Покажчик</p>
-    <h1>{q ? 'Результати пошуку' : 'Покажчик понять'}</h1>
+    <h1 className="p-name">{q ? 'Результати пошуку' : 'Покажчик понять'}</h1>
     <SearchBox key={q} initial={q} filter={filter} pos={pos} />
     <div className="filter-bar">
       <div className="filter-field"><label htmlFor="pos">Частина мови</label>

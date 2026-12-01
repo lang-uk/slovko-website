@@ -151,14 +151,14 @@ export default function Concept({ route }) {
     <a className="back" href={browse(context)}><ChevronLeft size={16} />{route.q ? 'До результатів пошуку' : 'До покажчика'}</a>
     {!node ? <RequestState result={result} /> : node.pos !== 'n' ?
       <PilotCard node={node} context={context} permalink={<Permalink key={node.id} id={node.id} />} /> :
-      <div className="concept-layout">
+      <article className="concept-layout h-entry">
       <header className="concept-heading">
-        <span className="part-of-speech"><BookOpen size={15} />Іменникове поняття</span>
-        <h1>{node.label_kind === 'lemma' ? node.label : 'Поняття за описом'}</h1>
+        <data className="part-of-speech p-category" value="Іменник"><BookOpen size={15} />Іменникове поняття</data>
+        <h1 className={node.label_kind === 'lemma' ? 'p-name' : undefined}>{node.label_kind === 'lemma' ? node.label : 'Поняття за описом'}</h1>
         <Permalink key={node.id} id={node.id} />
         <Tags item={node} />
         {node.held && <p className="context-note">Аудит залишив відкриті питання. Подробиці наведено в розділі «Стан перевірки».</p>}
-        <p className="definition">{node.definition}</p>
+        <p className={node.label_kind === 'lemma' ? 'definition p-summary' : 'definition p-summary p-name'}>{node.definition}</p>
         <h2 className="member-title">Слова в цьому значенні</h2>
         {node.members.length ? <div className="member-list">{node.members.map(m =>
           <a key={m.id} href={browse({ q: m.lemma, pos: route.pos })}>{m.lemma}{m.labels.length > 0 && <small>{m.labels.join(', ')}</small>}
@@ -178,8 +178,8 @@ export default function Concept({ route }) {
         <Related node={node} context={context} />
         <Alignments node={node} /><Sources node={node} /><ReviewNotes node={node} />
         <div className="record-end"><FileJson size={16} /><a href={ROOT_API + '/synsets/' + encodeURIComponent(node.id)}>Це поняття у форматі JSON</a>
-          <Link2 size={16} /><a href={concept(node.id)}>Постійне посилання</a></div>
+          <Link2 size={16} /><a className="u-url u-uid" rel="bookmark" href={concept(node.id)}>Постійне посилання</a></div>
       </div>
-    </div>}
+    </article>}
   </div>;
 }

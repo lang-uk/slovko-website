@@ -1,5 +1,5 @@
 """Public v1 contract, shared by response validation and OpenAPI."""
-from datetime import datetime
+from datetime import date, datetime
 from typing import Annotated, Literal
 
 from ninja import Field, Schema
@@ -60,11 +60,18 @@ class PilotCoverage(Schema):
     source_sha256: dict[str, str]
 
 
+class PublicationAuthor(Schema):
+    name: str
+    url: str | None = Field(default=None, description="Посилання на профіль автора, наприклад ORCID.")
+
+
 class Publication(Schema):
     kind: Literal["dataset", "software"]
     title: str
     creators: list[str]
+    authors: list[PublicationAuthor] = Field(description="Імена авторів у порядку цитування та їхні профілі, якщо відомі.")
     year: int
+    publication_date: date = Field(description="Дата публікації цієї версії в Zenodo.")
     version: str
     doi: str = Field(description="DOI конкретної опублікованої версії в Zenodo.")
     url: str = Field(description="Постійне посилання через doi.org.")

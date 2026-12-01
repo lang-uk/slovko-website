@@ -91,7 +91,7 @@ def about(request):
 
 
 def launch(request):
-    return page(request, "launch", LAUNCH_TITLE, LAUNCH_SUMMARY)
+    return page(request, "launch", LAUNCH_TITLE, LAUNCH_SUMMARY, published=LAUNCH_DATE)
 
 
 def robots(request):

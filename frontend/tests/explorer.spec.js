@@ -10,9 +10,9 @@ test('find the dataset and software DOI links and their file terms', async ({ pa
   const citations = page.getByRole('region', { name: 'Як цитувати Словко' });
   const data = citations.getByRole('listitem').filter({ hasText: 'Набір даних' });
   const software = citations.getByRole('listitem').filter({ hasText: 'Код сайту та API' });
-  await expect(data.getByRole('link')).toHaveAttribute('href', 'https://doi.org/10.5281/zenodo.24724244');
+  await expect(data.getByRole('link', { name: /^DOI / })).toHaveAttribute('href', 'https://doi.org/10.5281/zenodo.24724244');
   await expect(data).toContainText('Ліцензію на файли ще не обрано.');
-  await expect(software.getByRole('link')).toHaveAttribute('href', 'https://doi.org/10.5281/zenodo.24724246');
+  await expect(software.getByRole('link', { name: /^DOI / })).toHaveAttribute('href', 'https://doi.org/10.5281/zenodo.24724246');
   await expect(software).toContainText('Ліцензія MIT.');
 });
 

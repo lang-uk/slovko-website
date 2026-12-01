@@ -2,14 +2,20 @@ import { BookOpen, FileText, GitBranch, Leaf, Network, ScanSearch, Sprout } from
 import { browse, concept, conceptCount, format, partsOfSpeech, RequestState, SearchBox } from './common';
 
 function LeafExample() {
-  return <figure className="word-diagram">
-    <figcaption><span className="figure-symbol"><Network size={16} aria-hidden="true" /></span> Одне слово, два значення</figcaption>
+  return <figure className="word-diagram h-feed">
+    <figcaption className="p-name"><span className="figure-symbol"><Network size={16} aria-hidden="true" /></span> Одне слово, два значення</figcaption>
     <div className="diagram-inner">
       <a className="diagram-word" href={browse({ q: 'лист' })}>лист</a>
       <div className="fork" aria-hidden="true"><i /><i /></div>
       <div className="diagram-senses">
-        <a href={concept('ukwn-13173519-n')}><Leaf aria-hidden="true" /><span><strong>листок</strong><small>орган рослини</small></span></a>
-        <a href={concept('ukwn-04195686-n')}><FileText aria-hidden="true" /><span><strong>аркуш</strong><small>плоский виріб</small></span></a>
+        <div className="h-entry">
+          <a className="u-url u-uid" href={concept('ukwn-13173519-n')}><Leaf aria-hidden="true" />
+            <span><strong className="p-name">листок</strong><small className="p-summary">орган рослини</small></span></a>
+        </div>
+        <div className="h-entry">
+          <a className="u-url u-uid" href={concept('ukwn-04195686-n')}><FileText aria-hidden="true" />
+            <span><strong className="p-name">аркуш</strong><small className="p-summary">плоский виріб</small></span></a>
+        </div>
       </div>
     </div>
     <p>Оберіть значення, щоб відкрити поняття.</p>

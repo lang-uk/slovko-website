@@ -21,7 +21,11 @@
       <h1>Словко · Український словник значень</h1>
       <p>Знайдіть слово, порівняйте його значення та перейдіть до ширшого поняття.</p>
       <form action="/browse" method="get" role="search"><label>Слово, опис або ID <input type="search" name="q" maxlength="200" /></label> <button type="submit">Знайти</button></form>
-      <p>Спробуйте «лист». Це може бути <a href="/concept/ukwn-13173519-n">листок рослини</a> або <a href="/concept/ukwn-04195686-n">плоский виріб</a>.</p>
+      <figure class="h-feed">
+        <figcaption class="p-name">Одне слово, два значення</figcaption>
+        <p>Спробуйте «лист». Це може бути <span class="h-entry"><a class="u-url u-uid" href="/concept/ukwn-13173519-n"><span class="p-name">листок</span></a> (<span class="p-summary">орган рослини</span>)</span>
+          або <span class="h-entry"><a class="u-url u-uid" href="/concept/ukwn-04195686-n"><span class="p-name">аркуш</span></a> (<span class="p-summary">плоский виріб</span>)</span>.</p>
+      </figure>
       <nav><a href="/browse">Покажчик понять</a> · <a href="/about">Про дані й перевірку</a> · <a href="/about#citations">Як цитувати</a> · <a href="/news/launch/">Оголошення про запуск</a> · <a href="/api/v1/docs">API</a></nav>
     </main></div>
     <script type="module" src="/src/main.jsx"></script>
