@@ -155,6 +155,22 @@ class ReleaseTests(TestCase):
             self.assertEqual(self.client.get(BASE + "/dataset").json()["publications"], [])
             self.assertNotContains(self.client.get("/about"), "Як цитувати Словко")
 
+    def test_card_cites_only_its_exact_dataset_snapshot(self):
+        dataset, software = self.client.get(BASE + "/dataset").json()["publications"]
+        for key in (ROOT, "ukv40-ss-v19", "ukadj-white-colour"):
+            self.assertEqual(self.detail(key)["dataset_citations"], [dataset])
+            card = self.client.get("/concept/" + key)
+            self.assertContains(card, f'href="{dataset["url"]}"')
+            self.assertNotContains(card, software["doi"])
+        release = Release.objects.get()
+        release.metadata = {**release.metadata, "resource_sha256": {}}
+        release.save(update_fields=["metadata"])
+        self.assertEqual(self.detail(ROOT)["dataset_citations"], [])
+        card = self.client.get("/concept/" + ROOT)
+        self.assertNotContains(card, "https://doi.org/")
+        self.assertNotContains(card, "Набір даних для цитування")
+        self.assertContains(self.client.get("/about"), software["doi"])
+
     def detail(self, key, suffix=""):
         response = self.client.get(f"{BASE}/synsets/{key}{suffix}")
         self.assertEqual(response.status_code, 200)

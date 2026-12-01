@@ -40,6 +40,9 @@
         {% if data.parents %}<section class="detail-block"><h2>Ширші поняття</h2><ul>{% for item in data.parents %}<li><a href="{% url 'concept' item.id %}">{{ item.label }}</a></li>{% endfor %}</ul></section>{% endif %}
         {% if data.children %}<section class="detail-block"><h2>Вужчі поняття</h2><ul>{% for item in data.children %}<li><a href="{% url 'concept' item.id %}">{{ item.label }}</a></li>{% endfor %}</ul></section>{% endif %}
         {% include "lexicon/concept_links.html" %}
+        {% if dataset_citations %}<section class="detail-block"><h2>Набір даних для цитування</h2>
+          {% for record in dataset_citations %}<p>{% include "lexicon/citation.html" with record=record only %}</p>{% endfor %}
+        </section>{% endif %}
         <p><a href="/api/v1/synsets/{{ row.id }}">Повна картка у форматі JSON</a> · <a class="u-url u-uid" rel="bookmark" href="{% url 'concept' row.id %}">Постійне посилання</a> · <a href="/about">Стан перевірки</a></p>
       </article>
     {% elif view == 'browse' %}
@@ -64,9 +67,8 @@
       <h1>Про дані Словка</h1>
       {% if publications %}<section id="citations" aria-labelledby="citations-heading">
         <h2 id="citations-heading">Як цитувати Словко</h2><ul>
-        {% for record in publications %}<li class="h-cite"><strong>{% if record.kind == 'dataset' %}Набір даних{% else %}Код сайту та API{% endif %}</strong><br>
-          {% for author in record.authors %}<span class="p-author h-card">{% if author.url %}<a class="p-name u-url u-uid" href="{{ author.url }}">{{ author.name }}</a>{% else %}<span class="p-name">{{ author.name }}</span>{% endif %}</span>{% if not forloop.last %}, {% endif %}{% endfor %}
-          (<time class="dt-published" datetime="{{ record.publication_date }}">{{ record.year|stringformat:"d" }}</time>). <cite class="p-name">{{ record.title }}</cite>. Версія {{ record.version }}. <span class="p-publication">Zenodo</span>. <a class="u-url" href="{{ record.url }}">DOI {{ record.doi }}</a><br>
+        {% for record in publications %}<li><strong>{% if record.kind == 'dataset' %}Набір даних{% else %}Код сайту та API{% endif %}</strong><br>
+          {% include "lexicon/citation.html" with record=record only %}<br>
           <small>{% if record.files_access == 'open' %}Архів доступний для завантаження.{% else %}Доступ до завантаження архіву обмежено.{% endif %} {% if record.license %}Ліцензія {{ record.license }}.{% else %}Ліцензію на файли ще не обрано.{% endif %}</small></li>{% endfor %}
         </ul></section>{% endif %}
       <p>Іменниковий випуск охоплює {{ release.stats.nodes }} понять. Для {{ release.stats.connected }} із них перевірено шлях до кореня «сутність». Решту {{ release.stats.disconnected }} можна знайти в пошуку та переглянути їхні місцеві зв’язки.</p>

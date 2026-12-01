@@ -25,6 +25,9 @@ test('the home page introduces two independently identifiable senses of лист
 });
 
 test('noun, verb, adjective and description-only senses identify themselves by clean permalinks', async ({ page, request, baseURL }) => {
+  const { publications } = await (await request.get('/api/v1/dataset')).json();
+  const datasets = publications.filter(record => record.kind === 'dataset');
+  expect(datasets).toHaveLength(1);
   for (const [id, part] of [
     ['ukwn-04195686-n', 'Іменник'], ['ukv40-ss-v19', 'Дієслово'],
     ['ukadj-white-colour', 'Прикметник'], ['ukwn-00001930-n', 'Іменник'],
@@ -33,10 +36,22 @@ test('noun, verb, adjective and description-only senses identify themselves by c
     const record = await (await request.get('/api/v1/synsets/' + id)).json();
     const url = new URL(path, baseURL).href;
     const items = await readItems(page, path + '?q=лист', '.concept-page .permalink');
-    expect(items).toEqual([{ type: ['h-entry'], properties: {
+    expect(record.dataset_citations).toEqual(datasets);
+    expect(items).toHaveLength(1);
+    const [entry] = items;
+    expect(entry.type).toEqual(['h-entry']);
+    expect(entry.properties).toEqual({
       name: [record.label_kind === 'description' ? record.definition : record.label], summary: [record.definition],
       category: [part], url: [url], uid: [url],
-    } }]);
+    });
+    expect(entry.children).toHaveLength(datasets.length);
+    entry.children.forEach((citation, index) => {
+      const dataset = datasets[index];
+      expect(citation).toMatchObject({ type: ['h-cite'], properties: {
+        name: [dataset.title], url: [dataset.url], uid: [dataset.url], published: [dataset.publication_date],
+        author: dataset.authors.map(author => ({ type: ['h-card'], properties: { name: [author.name], url: [author.url] } })),
+      } });
+    });
   }
 });
 
@@ -71,7 +86,7 @@ test('each Zenodo citation exposes its own DOI and its author’s ORCID', async 
     const { type, properties } = items[index];
     expect(type).toEqual(['h-cite']);
     expect(properties).toMatchObject({
-      name: [record.title], url: [record.url], published: [record.publication_date], publication: ['Zenodo'],
+      name: [record.title], url: [record.url], uid: [record.url], published: [record.publication_date], publication: ['Zenodo'],
     });
     expect(properties.author).toHaveLength(record.authors.length);
     const [author] = record.authors;

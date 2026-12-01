@@ -81,6 +81,7 @@ def get_record(concept_id):
 
 @api.get("/synsets/{concept_id}", response={200: ConceptDetail, 404: Error, 503: Error}, operation_id="getSynset",
          tags=["Словник"], summary="Відкрити картку поняття")
+@transaction.atomic
 def synset(request, concept_id: str = Path(..., description="Сталий ID, наприклад ukwn-13173519-n.")):
     """Повертає слова, усі визначення, приклади з походженням, обидва напрями зв’язків,
     словникові джерела, відповідники й застереження до окремих тверджень.
@@ -89,7 +90,8 @@ def synset(request, concept_id: str = Path(..., description="Сталий ID, н
     row = get_record(concept_id)
     if isinstance(row, Status):
         return row
-    return {**{field: getattr(row, field) for field in SUMMARY_FIELDS}, **row.record.payload}
+    return {**{field: getattr(row, field) for field in SUMMARY_FIELDS}, **row.record.payload,
+            "dataset_citations": Release.dataset_citations()}
 
 
 @api.get("/synsets/{concept_id}/navigation", response={200: Navigation, 404: Error, 503: Error},

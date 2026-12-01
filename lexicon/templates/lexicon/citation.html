@@ -1,0 +1,3 @@
+<span class="h-cite">{% for author in record.authors %}<span class="p-author h-card">{% if author.url %}<a class="p-name u-url u-uid" href="{{ author.url }}">{{ author.name }}</a>{% else %}<span class="p-name">{{ author.name }}</span>{% endif %}</span>{% if not forloop.last %}, {% endif %}{% endfor %}
+  (<time class="dt-published" datetime="{{ record.publication_date }}">{{ record.year|stringformat:"d" }}</time>). <cite class="p-name">{{ record.title }}</cite>.
+  Версія {{ record.version }}. <span class="p-publication">Zenodo</span>. <a class="u-url u-uid" href="{{ record.url }}">DOI {{ record.doi }}</a></span>

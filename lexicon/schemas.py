@@ -253,7 +253,11 @@ class Review(Schema):
     scoped_restrictions: dict[str, str]
 
 
-class Detail(Summary, Navigation):
+class ConceptCard(Summary, Navigation):
+    dataset_citations: list[Publication] = Field(default_factory=list, description="Архівні публікації набору даних, що містить це поняття. Порожній список, якщо для цієї збірки ще немає DOI.")
+
+
+class Detail(ConceptCard):
     revision: str
     pos: Literal["n"]
     node_role: str
@@ -364,7 +368,7 @@ class PilotDecision(Schema):
     evidence: list[CaseCitation] = Field(default_factory=list)
 
 
-class PilotDetail(Summary, Navigation):
+class PilotDetail(ConceptCard):
     revision: str
     pos: Literal["v", "a"]
     connected: None

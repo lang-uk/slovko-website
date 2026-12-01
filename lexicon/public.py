@@ -2,6 +2,7 @@
 from xml.etree import ElementTree as ET
 
 from django.conf import settings
+from django.db import transaction
 from django.http import HttpResponse
 from django.shortcuts import render
 from django.urls import reverse
@@ -40,6 +41,7 @@ def unavailable(request):
     return page(request, "error", "Випуск ще не завантажено", status=503)
 
 
+@transaction.atomic
 def concept(request, concept_id):
     try:
         row = Synset.objects.select_related("record").get(pk=concept_id)
@@ -60,8 +62,9 @@ def concept(request, concept_id):
                 near.append(edge)
             elif edge["type"] not in HIERARCHY:
                 related.append(edge)
+    citations = Release.dataset_citations()
     return page(request, "concept", title, row.definition, row=row, part=PARTS[row.pos], data=data, heading=heading,
-                trail=trail, json_ld=concept_json_ld(row, trail, ORIGIN),
+                trail=trail, dataset_citations=citations, json_ld=concept_json_ld(row, trail, ORIGIN, citations),
                 noun_groups=[("Близькі за значенням слова", near), ("Пов’язані поняття", related)],
                 pwn_release=PWN_RELEASE)
 

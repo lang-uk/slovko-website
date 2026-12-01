@@ -1,5 +1,6 @@
 import { BookOpen, ChevronDown, ChevronRight, FileJson, GitBranch, Link2 } from 'lucide-react';
 import { browse, concept, DictionaryLinks, pairOutcomes, pilotParts, pilotRelations, ROOT_API, sourceNames } from './common';
+import { DatasetCitations } from './Citation';
 
 const aspects = { imperfective: 'Недоконаний вид', perfective: 'Доконаний вид' };
 const domains = {
@@ -90,6 +91,7 @@ export default function PilotCard({ node, context, permalink }) {
       <DictionaryLinks node={node} />
       <PairDecisions cases={node.decisions} context={context} />
       <p className="pilot-review">Пілот переглянули мовні моделі. Значення й зв’язки ще потребують фахової перевірки. <a href="/about">Про дані</a></p>
+      <DatasetCitations records={node.dataset_citations} />
       <div className="record-end"><FileJson size={16} aria-hidden="true" /><a href={ROOT_API + '/synsets/' + encodeURIComponent(node.id)}>Це поняття у форматі JSON</a>
         <Link2 size={16} aria-hidden="true" /><a className="u-url u-uid" rel="bookmark" href={concept(node.id)}>Постійне посилання</a></div>
     </div>

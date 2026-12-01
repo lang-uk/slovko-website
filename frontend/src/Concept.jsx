@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { BookOpen, ChevronDown, ChevronLeft, ChevronRight, Copy, FileJson, GitBranch, Link2 } from 'lucide-react';
 import { browse, concept, DictionaryLinks, linkKinds, relationNames, RequestState, ROOT_API, sourceNames, statuses, Tags, useJson } from './common';
 import PilotCard from './PilotCard';
+import { DatasetCitations } from './Citation';
 
 const origins = { attested: 'Засвідчений приклад', adapted: 'Адаптований приклад', constructed: 'Створений приклад' };
 const dimensions = {
@@ -175,6 +176,7 @@ export default function Concept({ route }) {
             </figcaption></figure>)}</section>}
         <Related node={node} context={context} />
         <Alignments node={node} /><Sources node={node} /><ReviewNotes node={node} />
+        <DatasetCitations records={node.dataset_citations} />
         <div className="record-end"><FileJson size={16} /><a href={ROOT_API + '/synsets/' + encodeURIComponent(node.id)}>Це поняття у форматі JSON</a>
           <Link2 size={16} /><a className="u-url u-uid" rel="bookmark" href={concept(node.id)}>Постійне посилання</a></div>
       </div>

@@ -6,7 +6,7 @@ from django.urls import reverse
 SCRIPT_ESCAPES = str.maketrans({"<": r"\u003c", ">": r"\u003e", "&": r"\u0026"})
 
 
-def concept_json_ld(row, trail, origin):
+def concept_json_ld(row, trail, origin, citations):
     items = [
         {"@type": "ListItem", "position": index, "name": name, "item": origin + path}
         for index, (name, path) in enumerate(trail, start=1)
@@ -29,6 +29,11 @@ def concept_json_ld(row, trail, origin):
         "@type": "WebPage", "@id": url, "url": url, "inLanguage": "uk",
         "breadcrumb": {"@id": breadcrumbs["@id"]}, "mainEntity": {"@id": term["@id"]},
     }
+    if citations:
+        page["citation"] = [
+            {"@type": "CreativeWork", "@id": record["url"], "name": record["title"], "identifier": record["doi"]}
+            for record in citations
+        ]
     graph = {"@context": "https://schema.org", "@graph": [page, breadcrumbs, term]}
     # Script elements contain raw text. Escape HTML delimiters inside lexical data.
     return json.dumps(graph, ensure_ascii=False).translate(SCRIPT_ESCAPES)

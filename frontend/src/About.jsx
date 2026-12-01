@@ -1,4 +1,4 @@
-import { Fragment } from 'react';
+import { Citation } from './Citation';
 import { browse, concept, conceptCount, counted, format, partsOfSpeech, RequestState, ROOT_API } from './common';
 
 export default function About({ release }) {
@@ -19,15 +19,9 @@ export default function About({ release }) {
     <div className="about-grid"><div>
       {data.publications?.length > 0 && <section id="citations" aria-labelledby="citations-heading">
         <h2 id="citations-heading">Як цитувати Словко</h2>
-        <ul>{data.publications.map(record => <li className="h-cite" key={record.doi}>
+        <ul>{data.publications.map(record => <li key={record.doi}>
           <strong>{record.kind === 'dataset' ? 'Набір даних' : 'Код сайту та API'}</strong><br />
-          {record.authors.map((author, index) => <Fragment key={author.url || author.name}>{index > 0 && ', '}
-            <span className="p-author h-card">{author.url
-              ? <a className="p-name u-url u-uid" href={author.url}>{author.name}</a>
-              : <span className="p-name">{author.name}</span>}</span></Fragment>)}
-          {' '}(<time className="dt-published" dateTime={record.publication_date}>{record.year}</time>). <cite className="p-name">{record.title}</cite>.
-          Версія {record.version}. <span className="p-publication">Zenodo</span>.{' '}
-          <a className="u-url" href={record.url}>DOI {record.doi}</a><br />
+          <Citation record={record} /><br />
           <small>{record.files_access === 'open' ? 'Архів доступний для завантаження.' : 'Доступ до завантаження архіву обмежено.'}
             {' '}{record.license ? 'Ліцензія ' + record.license + '.' : 'Ліцензію на файли ще не обрано.'}</small>
         </li>)}</ul>

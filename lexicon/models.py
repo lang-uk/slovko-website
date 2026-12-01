@@ -1,10 +1,17 @@
 from django.db import models
 
+from .citations import publications_for
+
 
 class Release(models.Model):
     """One atomically replaced, verified release."""
     revision = models.CharField(primary_key=True, max_length=100)
     metadata = models.JSONField()
+
+    @classmethod
+    def dataset_citations(cls):
+        metadata = cls.objects.values_list("metadata", flat=True).first()
+        return [record for record in publications_for(metadata or {}) if record["kind"] == "dataset"]
 
 
 class Synset(models.Model):
