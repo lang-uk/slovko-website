@@ -1,5 +1,6 @@
 import json
 import os
+import re
 from graphlib import CycleError
 from collections import Counter, defaultdict
 from pathlib import Path
@@ -100,6 +101,18 @@ class ReleaseTests(TestCase):
         missing = self.client.get("/concept/missing")
         self.assertContains(missing, "Поняття не знайдено", status_code=404)
         self.assertIn("noindex", missing.headers["X-Robots-Tag"])
+
+    def test_concept_json_ld_safely_round_trips_lexical_text(self):
+        sense = "слово & <опис> «а»"
+        definition = "Зразок із позначенням </script>."
+        Synset.objects.filter(pk=ROOT).update(label=sense, lemmas=[sense], definition=definition)
+        html = self.client.get("/concept/" + ROOT).content.decode()
+        script = re.search(r'<script type="application/ld\+json">(.*?)</script>', html, re.S)
+        self.assertIsNotNone(script)
+        graph = json.loads(script.group(1))["@graph"]
+        term = next(item for item in graph if item["@type"] == "DefinedTerm")
+        self.assertEqual((term["name"], term["description"]), (sense, definition))
+        self.assertNotContains(self.client.get("/concept/missing"), "application/ld+json", status_code=404)
 
     def test_deep_pages_load_the_same_bundle_as_the_built_homepage(self):
         with TemporaryDirectory() as directory, override_settings(FRONTEND_DIST=Path(directory)):

@@ -4,7 +4,7 @@ const publicURL = process.env.SLOVKO_TEST_URL;
 
 export default defineConfig({
   testDir: './tests',
-  ...(publicURL && { testMatch: ['**/public-links.spec.js', '**/microformats.spec.js'] }),
+  ...(publicURL && { testMatch: ['**/public-links.spec.js', '**/microformats.spec.js', '**/structured-data.spec.js'] }),
   reporter: 'list',
   use: { baseURL: publicURL || 'http://127.0.0.1:8876', trace: 'retain-on-failure' },
   projects: [

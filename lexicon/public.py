@@ -13,6 +13,7 @@ from .graph import HIERARCHY
 from .models import Release, Synset
 from .resources import PWN_RELEASE
 from .search import Filter, PartOfSpeech, search
+from .structured_data import concept_json_ld
 
 ORIGIN = "https://wordnet.lang.org.ua"
 HUB = "https://pubsubhubbub.appspot.com/"
@@ -48,8 +49,10 @@ def concept(request, concept_id):
         return page(request, "error", "Поняття не знайдено", status=404)
 
     data = row.record.payload
-    title = row.label if row.label_kind == "lemma" else "Поняття за описом"
-    title += " — " + Truncator(row.definition).chars(80)
+    heading = row.label if row.label_kind == "lemma" else "Поняття за описом"
+    title = heading + " — " + Truncator(row.definition).chars(80)
+    trail = [("Словко", reverse("home")), ("Покажчик понять", reverse("browse")),
+             (heading, reverse("concept", args=[row.pk]))]
     near, related = [], []
     if row.pos == "n":
         for edge in data["relations"]:
@@ -57,7 +60,8 @@ def concept(request, concept_id):
                 near.append(edge)
             elif edge["type"] not in HIERARCHY:
                 related.append(edge)
-    return page(request, "concept", title, row.definition, row=row, part=PARTS[row.pos], data=data,
+    return page(request, "concept", title, row.definition, row=row, part=PARTS[row.pos], data=data, heading=heading,
+                trail=trail, json_ld=concept_json_ld(row, trail, ORIGIN),
                 noun_groups=[("Близькі за значенням слова", near), ("Пов’язані поняття", related)],
                 pwn_release=PWN_RELEASE)
 

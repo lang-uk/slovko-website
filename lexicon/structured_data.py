@@ -1,0 +1,34 @@
+"""Schema.org descriptions of the public sense pages."""
+import json
+
+from django.urls import reverse
+
+SCRIPT_ESCAPES = str.maketrans({"<": r"\u003c", ">": r"\u003e", "&": r"\u0026"})
+
+
+def concept_json_ld(row, trail, origin):
+    items = [
+        {"@type": "ListItem", "position": index, "name": name, "item": origin + path}
+        for index, (name, path) in enumerate(trail, start=1)
+    ]
+    url = items[-1]["item"]
+    breadcrumbs = {
+        "@type": "BreadcrumbList", "@id": url + "#breadcrumbs",
+        "name": " › ".join(item["name"] for item in items), "itemListElement": items,
+    }
+    term = {
+        "@type": "DefinedTerm", "@id": url + "#term", "url": url, "termCode": row.pk,
+        "description": row.definition, "inDefinedTermSet": origin + reverse("browse"),
+    }
+    if row.label_kind == "lemma":
+        term["name"] = row.label
+        aliases = [lemma for lemma in row.lemmas if lemma != row.label]
+        if aliases:
+            term["alternateName"] = aliases
+    page = {
+        "@type": "WebPage", "@id": url, "url": url, "inLanguage": "uk",
+        "breadcrumb": {"@id": breadcrumbs["@id"]}, "mainEntity": {"@id": term["@id"]},
+    }
+    graph = {"@context": "https://schema.org", "@graph": [page, breadcrumbs, term]}
+    # Script elements contain raw text. Escape HTML delimiters inside lexical data.
+    return json.dumps(graph, ensure_ascii=False).translate(SCRIPT_ESCAPES)

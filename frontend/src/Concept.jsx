@@ -138,14 +138,21 @@ export default function Concept({ route }) {
   const node = result.data;
   const context = { q: route.q, pos: route.pos, filter: route.filter, offset: route.offset };
   const rest = node?.definitions?.filter(d => d.source_sense_id || d.text !== node.definition);
+  const heading = node?.label_kind === 'lemma' ? node.label : 'Поняття за описом';
+  const previous = browse(context);
   return <div className="wrap inner-page concept-page">
-    <a className="back" href={browse(context)}><ChevronLeft size={16} />{route.q ? 'До результатів пошуку' : 'До покажчика'}</a>
+    {node && <nav id="breadcrumbs" aria-label="Шлях до сторінки"><ol className="breadcrumbs">
+      <li><a href="/">Словко</a></li>
+      <li><span aria-hidden="true">›</span><a href={browse()}>Покажчик понять</a></li>
+      <li><span aria-hidden="true">›</span><span aria-current="page">{heading}</span></li>
+    </ol></nav>}
+    {previous !== browse() && <a className="back" href={previous}><ChevronLeft size={16} />{route.q ? 'До результатів пошуку' : 'До покажчика'}</a>}
     {!node ? <RequestState result={result} /> : node.pos !== 'n' ?
       <PilotCard node={node} context={context} permalink={<Permalink key={node.id} id={node.id} />} /> :
       <article className="concept-layout h-entry">
       <header className="concept-heading">
         <data className="part-of-speech p-category" value="Іменник"><BookOpen size={15} />Іменникове поняття</data>
-        <h1 className={node.label_kind === 'lemma' ? 'p-name' : undefined}>{node.label_kind === 'lemma' ? node.label : 'Поняття за описом'}</h1>
+        <h1 className={node.label_kind === 'lemma' ? 'p-name' : undefined}>{heading}</h1>
         <Permalink key={node.id} id={node.id} />
         <Tags item={node} />
         {node.held && <p className="context-note">Аудит залишив відкриті питання. Подробиці наведено в розділі «Стан перевірки».</p>}
