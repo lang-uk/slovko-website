@@ -8,7 +8,7 @@ from django.shortcuts import render
 from django.urls import reverse
 from django.utils.text import Truncator
 
-from .citations import publications_for
+from .citations import archived_datasets_for, publications_for
 from .entrypoints import frontend_assets
 from .graph import HIERARCHY
 from .models import Release, Synset
@@ -99,8 +99,11 @@ def about(request):
     release = Release.objects.values_list("metadata", flat=True).first()
     if release is None:
         return unavailable(request)
+    current = publications_for(release)
+    archived = archived_datasets_for(release)
     return page(request, "about", "Про дані", "Покриття українського WordNet і стан фахової перевірки.",
-                release=release, publications=publications_for(release))
+                release=release, publications=current + archived, archived_datasets=archived,
+                dataset_published=any(r["kind"] == "dataset" for r in current))
 
 
 def launch(request):

@@ -66,13 +66,14 @@
     {% elif view == 'about' %}
       <h1>Про дані Словка</h1>
       {% if publications %}<section id="citations" aria-labelledby="citations-heading">
-        <h2 id="citations-heading">Як цитувати Словко</h2><ul>
-        {% for record in publications %}<li><strong>{% if record.kind == 'dataset' %}Набір даних{% else %}Код сайту та API{% endif %}</strong><br>
+        <h2 id="citations-heading">Як цитувати Словко</h2>
+        {% if not dataset_published %}<p>Цей випуск даних поки що не має DOI. На окреме значення можна послатися за постійною адресою картки.</p>{% endif %}
+        <ul>{% for record in publications %}<li><strong>{% if record in archived_datasets %}Набір даних іншого випуску{% elif record.kind == 'dataset' %}Набір даних{% else %}Код сайту та API{% endif %}</strong><br>
           {% include "lexicon/citation.html" with record=record only %}<br>
           <small>{% if record.files_access == 'open' %}Архів доступний для завантаження.{% else %}Доступ до завантаження архіву обмежено.{% endif %} {% if record.license %}Ліцензія {{ record.license }}.{% else %}Ліцензію на файли ще не обрано.{% endif %}</small></li>{% endfor %}
         </ul></section>{% endif %}
       <p>Іменниковий випуск охоплює {{ release.stats.nodes }} понять. Для {{ release.stats.connected }} із них перевірено шлях до кореня «сутність». Решту {{ release.stats.disconnected }} можна знайти в пошуку та переглянути їхні місцеві зв’язки.</p>
-      {% if release.pilots %}<ul>{% for pilot in release.pilots %}<li>{% if pilot.pos == 'v' %}Дієслівний пілот{% else %}Прикметниковий пілот{% endif %} · {{ pilot.concepts }} карток, {{ pilot.senses }} значень слів.</li>{% endfor %}</ul>{% endif %}
+      {% if release.pilots %}<ul>{% for pilot in release.pilots %}<li><a href="/browse?pos={{ pilot.pos }}">{% if pilot.pos == 'v' %}Дієслова{% else %}Прикметники{% endif %}</a> · понять — {{ pilot.concepts }}, значень слів — {{ pilot.senses }}.</li>{% endfor %}</ul>{% endif %}
       <p>Слова, визначення й зв’язки переглянули мовні моделі. Це дослідницька чернетка, що потребує фахової перевірки.</p>
       <p><a href="/api/v1/dataset">Походження й підрахунки в API</a> · <a href="/news/launch/">Оголошення про запуск</a></p>
     {% elif view == 'launch' %}

@@ -9,7 +9,8 @@ function sourceUrls(record) {
 }
 
 test('source links and relation targets survive loading the interactive card', async ({ page, request }) => {
-  for (const id of ['ukwn-04195686-n', 'ukwn-02777507-n', 'ukwn-00003553-n', 'ukwn-00002137-n', 'ukv40-ss-v19', 'ukadj-white-colour']) {
+  for (const id of ['ukwn-04195686-n', 'ukwn-02777507-n', 'ukwn-00003553-n', 'ukwn-00002137-n',
+                    'ukv40-ss-v19', 'ukadj-white-colour', 'ukv40-ss-vx0023', 'ukadj-ax0001']) {
     const record = await (await request.get('/api/v1/synsets/' + id)).json();
     const response = await page.goto('/concept/' + id);
     const source = await response.text();
@@ -31,6 +32,25 @@ test('source links and relation targets survive loading the interactive card', a
     }
     const externals = links => [...new Set(links.filter(link => !link.startsWith(new URL(page.url()).origin + '/')))].sort();
     expect(externals(served), id).toEqual(externals(interactive));
+  }
+});
+
+test('read an attributed example and follow a new adjective or verb relation', async ({ page, request }) => {
+  for (const [id, target] of [['ukadj-ax0001', 'ukadj-ax0492'], ['ukv40-ss-vx0023', 'ukv40-ss-v11']]) {
+    const card = await (await request.get('/api/v1/synsets/' + id)).json();
+    const quote = card.readings[0].evidence[0];
+    const response = await page.goto('/concept/' + id);
+    const raw = await response.text();
+    await expect(page.getByRole('button', { name: 'Копіювати посилання' })).toBeVisible();
+    const figures = await page.evaluate(html => [new DOMParser().parseFromString(html, 'text/html'), document]
+      .map(doc => Array.from(doc.querySelectorAll('figure'), figure => ({
+        text: figure.querySelector('blockquote')?.textContent, credit: figure.querySelector('figcaption')?.textContent,
+      }))), raw);
+    for (const version of figures) {
+      expect(version).toContainEqual({ text: quote.example, credit: 'Засвідчений приклад · ' + quote.attribution });
+    }
+    await page.getByRole('complementary').locator('a[href="/concept/' + target + '"]').click();
+    await expect(page).toHaveURL(new RegExp('/concept/' + target + '$'));
   }
 });
 

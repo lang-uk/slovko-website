@@ -1,38 +1,28 @@
-"""Project the two frozen sense pilots without attaching them to the noun root."""
+"""Project the cumulative verb and adjective releases into the shared search index."""
 import json
 from collections import Counter, defaultdict
 
 from .models import Synset, SynsetDetail
 from .resources import source_link
 from .search import index_fields
-from .sources import check_file
+from .sources import check_file, read_json
 
-VERBS = "verb40_20261125"
-ADJECTIVES = "adj_clusters_20261125"
-INPUTS = {
-    VERBS: {
-        "graph.jsonl": "f714c0537fbd8508ecfff81d620dd176ccd3d9318810e0ce12d0c725fe601744",
-        "decisions.jsonl": "72eddf4f6b3febca5746664729fbfef58eed7f3e6ab6e8ef1f193758d9556a8f",
-        "evidence.jsonl": "ed9be4bdc14f577b3beca50e0e1ccf1789e78b915d6a2d37331e2f9ad59f47d8",
-        "supplementary-evidence.jsonl": "5ad6acaad1ef432593e524307c463bf073f915157f489fc575b14a42914e8d4d",
-    },
-    ADJECTIVES: {
-        "results/graph.json": "3a2cf705411b013531a2c54265cd0546987db701bfb12ea6201c6d02b8c53ee5",
-        "results/decisions.json": "2fd51c989b1d261ec8c0d7e7b926c05290798e6478a225cca137d0d96bb229a1",
-        "results/holds.json": "d2f03f5bf57158ac95fe5ea32b8c5c39647acc81e80988691867938838096180",
-        "inputs/evidence.json": "466e748145d0a19b5a27439b8a252a52a8021274b369a59449810e402b854ce5",
-        "inputs/reference.json": "7d22cf9ea33d47ffa5f7ee8831ba7cb43eb7cfc8799e0be0ae28aabc8071de79",
-    },
+EXPORTS = {
+    "v": ("verb_expansion_20261127", "a9f8538f74d042e6d0798fdc11adfda00b774b86fa813472b6a7b60e758e6400"),
+    "a": ("adj_expansion_20261127", "37d6bef88f43fb5427d6cee74ee8b6e751f9690d39cf449722985ab60c98111e"),
 }
 
 
-def read_inputs(root, revision):
+def read_inputs(root, pos):
+    folder, manifest_digest = EXPORTS[pos]
+    exports = root / folder / "exports"
+    manifest = read_json(exports / "manifest.json", manifest_digest)
     files = {}
-    for name, digest in INPUTS[revision].items():
-        path = check_file(root / revision / name, digest)
+    for name, digest in manifest["website_inputs"].items():
+        path = check_file(exports / name, digest)
         with path.open(encoding="utf-8") as stream:
             files[name] = [json.loads(line) for line in stream] if name.endswith(".jsonl") else json.load(stream)
-    return files
+    return files, manifest
 
 
 def citation(source, key, line, selector, text):
@@ -66,10 +56,12 @@ def verb_graph(files):
                 ref["example"] = example.get("ex_text") or example["text"]
                 ref["attribution"] = example.get("ex_src") or " · ".join([example["author"], example["title"]])
                 ref["example_selector"] = anchor["example_selector"]
+                ref["example_provenance"] = "attested"
             readings.append({
                 "id": sense, "entry_id": entry["id"], "lemma": entry["lemma"], "definition": entry["definition"],
                 "aspect": entry["aspect"], "domain": entry["domain"], "evidence": [ref],
                 "grammar": record["grammar"], "corpus": record["corpus"],
+                "source_sense_number": anchor.get("sense_id"), "constructed_examples": record.get("constructed_examples", []),
             })
         cards[node["id"]] = {"definition": node["definition"], "readings": readings}
 
@@ -83,6 +75,7 @@ def verb_graph(files):
         case_id = row["request"]
         cases[case_id] = {
             "id": case_id, "status": row["status"], "classification": row["outcome"],
+            "tested_relation": row.get("tested_relation"),
             "left": by_evidence[row["source"]], "right": by_evidence[row["target"]],
             "review_note": row["review_b"]["rationale"], "resolution": row["resolution"],
             "evidence": supplementary[case_id],
@@ -113,8 +106,14 @@ def adjective_graph(files):
     ends, cards = {}, {}
     for slug, node in graph["nodes"].items():
         source = evidence[slug]
-        refs = [citation(r["source"], r["key"], r["line"], r["selector"], r["text"]) for r in source["refs"]]
-        reading = {"id": slug, "lemma": source["lemma"], "definition": refs[0]["text"], "evidence": refs}
+        refs = [
+            {**citation(r["source"], r["key"], r["line"], r["selector"], r["text"]),
+             **{k: r[k] for k in ("example", "attribution", "example_selector", "example_provenance") if k in r}}
+            for r in source["refs"]
+        ]
+        reading = {"id": slug, "lemma": source["lemma"], "definition": source.get("gloss_uk", refs[0]["text"]),
+                   "evidence": refs, **{k: source[k] for k in ("source_sense_number", "constructed_examples",
+                                                              "domain", "grammar", "corpus") if k in source}}
         ref = reference.get(slug)
         if node["pwn_id"]:
             if not ref or ref["id"] != node["pwn_id"]:
@@ -147,8 +146,13 @@ def adjective_graph(files):
 
 def project_pilots(root):
     summaries, details, pilots = [], [], []
-    for pos, revision, project in (("v", VERBS, verb_graph), ("a", ADJECTIVES, adjective_graph)):
-        cards, edges, cases = project(read_inputs(root, revision))
+    for pos, project in (("v", verb_graph), ("a", adjective_graph)):
+        files, manifest = read_inputs(root, pos)
+        revision = manifest["revision"]
+        cards, edges, cases = project(files)
+        senses = sum(len(c["readings"]) for c in cards.values())
+        if (len(cards), senses) != (manifest["concepts"], manifest["senses"]):
+            raise ValueError(f"Projected inventory disagrees with {revision}")
         tested = defaultdict(list)
         for case in cases.values():
             for key in {case["left"]["concept_id"], case["right"]["concept_id"]}:
@@ -156,8 +160,8 @@ def project_pilots(root):
         counts = Counter(case["status"] for case in cases.values())
         pilots.append({
             "pos": pos, "revision": revision, "concepts": len(cards),
-            "senses": sum(len(c["readings"]) for c in cards.values()), "decisions": counts,
-            "review": "model_reviewed", "source_sha256": INPUTS[revision],
+            "senses": senses, "decisions": counts, "review": "model_reviewed",
+            "source_sha256": {"manifest.json": EXPORTS[pos][1], **manifest["website_inputs"]},
         })
         for key, card in cards.items():
             readings = card["readings"]

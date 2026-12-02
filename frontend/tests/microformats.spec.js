@@ -27,7 +27,6 @@ test('the home page introduces two independently identifiable senses of лист
 test('noun, verb, adjective and description-only senses identify themselves by clean permalinks', async ({ page, request, baseURL }) => {
   const { publications } = await (await request.get('/api/v1/dataset')).json();
   const datasets = publications.filter(record => record.kind === 'dataset');
-  expect(datasets).toHaveLength(1);
   for (const [id, part] of [
     ['ukwn-04195686-n', 'Іменник'], ['ukv40-ss-v19', 'Дієслово'],
     ['ukadj-white-colour', 'Прикметник'], ['ukwn-00001930-n', 'Іменник'],
@@ -44,8 +43,9 @@ test('noun, verb, adjective and description-only senses identify themselves by c
       name: [record.label_kind === 'description' ? record.definition : record.label], summary: [record.definition],
       category: [part], url: [url], uid: [url],
     });
-    expect(entry.children).toHaveLength(datasets.length);
-    entry.children.forEach((citation, index) => {
+    const citations = entry.children || [];
+    expect(citations).toHaveLength(datasets.length);
+    citations.forEach((citation, index) => {
       const dataset = datasets[index];
       expect(citation).toMatchObject({ type: ['h-cite'], properties: {
         name: [dataset.title], url: [dataset.url], uid: [dataset.url], published: [dataset.publication_date],
@@ -79,7 +79,8 @@ test('the search feed preserves distinct senses, their definitions and permanent
 
 test('each Zenodo citation exposes its own DOI and its author’s ORCID', async ({ page, request }) => {
   const items = await readItems(page, '/about#citations', '.release-panel');
-  const { publications } = await (await request.get('/api/v1/dataset')).json();
+  const release = await (await request.get('/api/v1/dataset')).json();
+  const publications = [...release.publications, ...release.archived_datasets];
   expect(items).toHaveLength(2);
   expect(items).toHaveLength(publications.length);
   publications.forEach((record, index) => {

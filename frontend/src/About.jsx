@@ -5,6 +5,8 @@ export default function About({ release }) {
   const data = release.data;
   if (!data) return <div className="wrap inner-page"><RequestState result={release} /></div>;
   const s = data.stats;
+  const archived = data.archived_datasets || [];
+  const publications = [...data.publications, ...archived];
   const stats = [
     ['Іменникових понять', s.nodes, browse({ pos: 'n' })],
     ['Зі шляхом до кореня', s.connected, browse({ pos: 'n', filter: 'connected' })],
@@ -17,10 +19,11 @@ export default function About({ release }) {
     <p className="crumb"><a href="/">Словко</a><span>/</span>Про дані</p><h1>Про дані</h1>
     <p className="lead">Словко об’єднує українські слова за значеннями. Одне слово може входити до кількох понять, а одне поняття може мати кілька назв.</p>
     <div className="about-grid"><div>
-      {data.publications?.length > 0 && <section id="citations" aria-labelledby="citations-heading">
+      {publications.length > 0 && <section id="citations" aria-labelledby="citations-heading">
         <h2 id="citations-heading">Як цитувати Словко</h2>
-        <ul>{data.publications.map(record => <li key={record.doi}>
-          <strong>{record.kind === 'dataset' ? 'Набір даних' : 'Код сайту та API'}</strong><br />
+        {!data.publications.some(r => r.kind === 'dataset') && <p>Цей випуск даних поки що не має DOI. На окреме значення можна послатися за постійною адресою картки.</p>}
+        <ul>{publications.map(record => <li key={record.doi}>
+          <strong>{archived.includes(record) ? 'Набір даних іншого випуску' : record.kind === 'dataset' ? 'Набір даних' : 'Код сайту та API'}</strong><br />
           <Citation record={record} /><br />
           <small>{record.files_access === 'open' ? 'Архів доступний для завантаження.' : 'Доступ до завантаження архіву обмежено.'}
             {' '}{record.license ? 'Ліцензія ' + record.license + '.' : 'Ліцензію на файли ще не обрано.'}</small>
@@ -29,11 +32,11 @@ export default function About({ release }) {
       <section><h2>Іменниковий випуск</h2><p>У цій чернетці {format(s.nodes)} іменникових понять і {format(s.members)} входження слів у них. Вона охоплює лише частину української лексики. Порядок у покажчику залежить від місця в дереві, а в пошуку — від збігу із запитом.</p>
         <p>Наприклад, слово <a href={browse({ q: 'чай' })}>чай</a> називає і напій, і висушене листя для його приготування. Кожне з цих значень має власну картку.</p>
       </section>
-      {data.pilots?.length > 0 && <section><h2>Пілоти дієслів і прикметників</h2>
-        <p>Це невеликі дослідні добірки. Мовні моделі порівняли конкретні значення слів за словниковими джерелами. Пари з відкритими питаннями можна побачити на картках. Фахова перевірка ще попереду.</p>
+      {data.pilots?.length > 0 && <section><h2>Дієслова й прикметники</h2>
+        <p>Дві мовні моделі переглянули нові значення за словниковими джерелами. На картках є тлумачення, приклади з авторством або назвою джерела та результати перевірки запропонованих пар. Фахова перевірка ще попереду.</p>
         <ul>{data.pilots.map(p => <li key={p.pos}><a href={browse({ pos: p.pos })}>{partsOfSpeech[p.pos]}</a> · {conceptCount(p.concepts)}, {counted(p.senses, 'значення слова', 'значення слів', 'значень слів')}.
-          {' '}Прийнято {p.decisions.accepted} пар, {p.pos === 'v' ? 'відхилено ' + p.decisions.rejected : 'розмежовано ' + p.decisions.separate}, відкладено {p.decisions.pending}.</li>)}</ul>
-        <p>У дієслів можна простежити спосіб дії чи знайти видову пару. Прикметники показують відтінки близьких значень і протиставлення. Обидві добірки доступні в загальному пошуку. Шлях до «сутності» перевіряли лише для іменників.</p>
+          {' '}З перевірених пар прийнято {p.decisions.accepted}, {p.pos === 'v' ? 'відхилено ' + p.decisions.rejected : 'розмежовано ' + p.decisions.separate}, відкладено {p.decisions.pending}.</li>)}</ul>
+        <p>У пошуку <a href={browse({ q: 'писати', pos: 'v' })}>«писати»</a> можна порівняти письмо від руки й створення картини. Для прикметника <a href={browse({ q: 'новий', pos: 'a' })}>«новий»</a> знайдете цитату з Михайла Коцюбинського й перехід до «давній». Шлях до «сутності» перевіряли лише для іменників.</p>
       </section>}
       <section><h2>Як читати дерево</h2><p>Ширше поняття охоплює вужче. Від слова можна підніматися до дедалі загальніших понять, аж до основного кореня <a href={concept(data.root.id)}>«сутність»</a>. Іноді поняття має кілька батьків.</p>
         <p>Для {format(s.disconnected)} понять шлях до кореня ще не підтверджено. Їх можна знайти за словом, описом або ID та переглянути зв’язки всередині гілки. Для {format(s.without_members)} понять українське слово ще не дібрали. Пошук знаходить їхні описи.</p></section>

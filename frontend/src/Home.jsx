@@ -55,7 +55,7 @@ export default function Home({ release }) {
             <h3>{title}</h3><p>{body}</p>
           </a>)}</div> : <RequestState result={release} />}
         {data?.pilots?.length > 0 && <div className="pilot-strip">
-          <strong>Пілотні добірки</strong>
+          <strong>Дослідні добірки</strong>
           {data.pilots.map(p => <a key={p.pos} href={browse({ pos: p.pos })}>{partsOfSpeech[p.pos]} <span>· {conceptCount(p.concepts)}</span></a>)}
         </div>}
       </section>

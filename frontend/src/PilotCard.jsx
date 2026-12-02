@@ -44,6 +44,9 @@ function ReadingEvidence({ reading }) {
         <figcaption>Засвідчений приклад · {e.attribution}</figcaption></figure>}
       <small className="subtle">Запис {Object.values(e.key).join(', ')} · <code>{e.selector}</code></small>
     </li>)}</ul>
+    {reading.constructed_examples?.map(example => <figure className="pilot-example" key={example}>
+      <blockquote>{example}</blockquote><figcaption>Створений приклад</figcaption>
+    </figure>)}
     {ref && <div className="pilot-reference"><strong>Англійське значення для порівняння</strong>
       <p lang="en">{ref.lemmas.join(', ')} — {ref.definition}</p>
       <a href="https://github.com/omwn/omw-data/releases/tag/v1.4">PWN 3.1</a> · <code>{ref.id}</code> · <a href={'https://globalwordnet.github.io/cili/' + ref.ili}>ILI {ref.ili}</a>
@@ -60,13 +63,13 @@ function PairDecisions({ cases, context }) {
       <strong>{pairOutcomes[c.status]}</strong>
       <p><a href={concept(c.left.concept_id, context)}>{c.left.lemma}</a> / <a href={concept(c.right.concept_id, context)}>{c.right.lemma}</a></p>
       {c.reason && <p>{c.reason}</p>}
-      {c.probe && <p><small>Приклад, складений для перевірки</small><br />{c.probe}</p>}
+      {c.probe && <p><small>Приклад для перевірки пари</small><br />{c.probe}</p>}
       {c.review_note && <p><small>Коментар другого рецензента</small><br />{c.review_note}</p>}
       {c.evidence?.length > 0 && <ul>{c.evidence.map(e => <li key={e.source + e.line + e.selector + e.role}>
         {e.url ? <a href={e.url}>{sourceNames[e.source] || e.source}</a> : sourceNames[e.source] || e.source}
         {' · '}<code>{e.selector}</code></li>)}</ul>}
       {c.resolution && c.resolution !== 'Concordant independent judgments.' && <p>
-        <small>Остаточне рішення в джерелі</small><br /><span lang="en">{c.resolution}</span></p>}
+        <small>Остаточне рішення в джерелі</small><br /><span lang={/^[A-Za-z]/.test(c.resolution) ? 'en' : 'uk'}>{c.resolution}</span></p>}
     </section>)}</div>
   </details>;
 }

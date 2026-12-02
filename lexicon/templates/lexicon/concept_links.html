@@ -45,8 +45,10 @@
   <section class="detail-block"><h2>Словникові джерела · {{ reading.lemma }}</h2><ul>
     {% for item in reading.evidence %}<li>{% if item.url %}<a href="{{ item.url }}">{{ item.source|source_name }}</a>{% else %}{{ item.source|source_name }}{% endif %}
       {% if item.text %}<p>{{ item.text }}</p>{% endif %}
+      {% if item.example %}<figure><blockquote>{{ item.example }}</blockquote><figcaption>Засвідчений приклад · {{ item.attribution }}</figcaption></figure>{% endif %}
     </li>{% endfor %}
   </ul>
+  {% for example in reading.constructed_examples %}<figure><blockquote>{{ example }}</blockquote><figcaption>Створений приклад</figcaption></figure>{% endfor %}
   {% with ref=reading.reference %}{% if ref %}<p><strong>Англійське значення для порівняння</strong> · <span lang="en">{{ ref.lemmas|join:", " }}</span></p>
     <p><a href="{{ pwn_release }}">PWN 3.1</a> · {{ ref.id }} · <a href="https://globalwordnet.github.io/cili/{{ ref.ili|urlencode:'' }}">ILI {{ ref.ili }}</a></p>
     <ul>{% for item in ref.related_records %}<li><a href="{{ item.url }}">{{ item.resource|source_name }} · {{ item.identifier }}</a> · за {{ item.via }}</li>{% endfor %}</ul>

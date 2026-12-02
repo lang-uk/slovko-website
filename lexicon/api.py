@@ -5,7 +5,7 @@ from ninja.openapi.docs import Swagger
 from ninja.responses import Status
 from ninja.renderers import JSONRenderer
 
-from .citations import publications_for
+from .citations import archived_datasets_for, publications_for
 from .models import Release, Synset
 from .schemas import ConceptDetail, Dataset, Error, Navigation, Page, ValidationError
 from .search import Filter, PartOfSpeech, SUMMARY_FIELDS, search
@@ -46,7 +46,8 @@ def dataset(request):
     info = Release.objects.values_list("metadata", flat=True).first()
     if not info:
         return Status(503, UNAVAILABLE)
-    return {**info, "public_edition": settings.PUBLIC_EDITION, "publications": publications_for(info)}
+    return {**info, "public_edition": settings.PUBLIC_EDITION, "publications": publications_for(info),
+            "archived_datasets": archived_datasets_for(info)}
 
 
 @api.get("/synsets", response={200: Page, 422: ValidationError, 503: Error},

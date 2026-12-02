@@ -1,3 +1,4 @@
+import hashlib
 import json
 import os
 import re
@@ -71,7 +72,7 @@ class ReleaseTests(TestCase):
         xml = ET.fromstring(self.client.get("/sitemap.xml").content)
         locations = [e.text for e in xml.iter("{http://www.sitemaps.org/schemas/sitemap/0.9}loc")]
         concepts = {origin + "/concept/" + key for key in Synset.objects.values_list("id", flat=True)}
-        self.assertEqual(len(concepts), 3558)
+        self.assertEqual(len(concepts), 4580)
         self.assertEqual(len(locations), len(set(locations)))
         self.assertEqual(set(locations), concepts | {origin + path for path in ("/", "/about", "/browse", "/news/launch/")})
         feed = self.client.get("/feed.xml")
@@ -136,12 +137,14 @@ class ReleaseTests(TestCase):
         release = Release.objects.get().metadata
         response = self.client.get(BASE + "/dataset")
         self.assertEqual(response.status_code, 200)
-        records = response.json()["publications"]
+        self.assertEqual([r["kind"] for r in response.json()["publications"]], ["software"])
+        records = response.json()["archived_datasets"] + response.json()["publications"]
         self.assertEqual([(r["kind"], r["doi"], r["files_access"], r["license"]) for r in records], [
             ("dataset", "10.5281/zenodo.24724244", "restricted", None),
             ("software", "10.5281/zenodo.24724246", "open", "MIT"),
         ])
         about = self.client.get("/about")
+        self.assertContains(about, "Набір даних іншого випуску")
         self.assertContains(about, "Ліцензія MIT.")
         self.assertContains(about, "Ліцензію на файли ще не обрано.")
         for r in records:
@@ -156,13 +159,26 @@ class ReleaseTests(TestCase):
             self.assertNotContains(self.client.get("/about"), "Як цитувати Словко")
 
     def test_card_cites_only_its_exact_dataset_snapshot(self):
-        dataset, software = self.client.get(BASE + "/dataset").json()["publications"]
+        catalog = self.client.get(BASE + "/dataset").json()
+        dataset, = catalog["archived_datasets"]
+        software, = catalog["publications"]
+        self.assertEqual(self.detail(ROOT)["dataset_citations"], [])
+        self.assertNotContains(self.client.get("/concept/" + ROOT), dataset["url"])
+
+        # Recreate the launch snapshot's identity from the two original frozen pilots.
+        release = Release.objects.get()
+        launch = []
+        for pilot, folder in zip(release.metadata["pilots"], ("verb40_20261125", "adj_clusters_20261125"), strict=True):
+            digests = {name: hashlib.sha256((SOURCE / "experiments" / folder / name).read_bytes()).hexdigest()
+                       for name in pilot["source_sha256"] if name != "manifest.json"}
+            launch.append({**pilot, "revision": folder, "source_sha256": digests})
+        release.metadata = {**release.metadata, "pilots": launch}
+        release.save(update_fields=["metadata"])
         for key in (ROOT, "ukv40-ss-v19", "ukadj-white-colour"):
             self.assertEqual(self.detail(key)["dataset_citations"], [dataset])
             card = self.client.get("/concept/" + key)
             self.assertContains(card, f'href="{dataset["url"]}"')
             self.assertNotContains(card, software["doi"])
-        release = Release.objects.get()
         release.metadata = {**release.metadata, "resource_sha256": {}}
         release.save(update_fields=["metadata"])
         self.assertEqual(self.detail(ROOT)["dataset_citations"], [])
@@ -283,9 +299,9 @@ class ReleaseTests(TestCase):
 
     def test_pilot_search_coverage_and_stable_identifiers(self):
         meta = self.client.get(BASE + "/dataset").json()
-        self.assertEqual(self.lookup(limit=1)["total"], 3558)
-        expected = {"v": (39, 40, {"accepted": 27, "rejected": 8, "pending": 2}),
-                    "a": (19, 19, {"accepted": 9, "separate": 6, "pending": 1})}
+        self.assertEqual(self.lookup(limit=1)["total"], 4580)
+        expected = {"v": (549, 550, {"accepted": 96, "rejected": 15, "pending": 16}),
+                    "a": (531, 531, {"accepted": 142, "separate": 9, "pending": 34})}
         self.assertEqual({p["pos"]: (p["concepts"], p["senses"], p["decisions"]) for p in meta["pilots"]}, expected)
         for p in meta["pilots"]:
             hits = self.lookup(pos=p["pos"], limit=100)
@@ -293,16 +309,19 @@ class ReleaseTests(TestCase):
             self.assertTrue(all(h["connected"] is None and h["pos"] == p["pos"] for h in hits["items"]))
             self.assertEqual(self.lookup(pos=p["pos"], filter="disconnected")["total"], 0)
         white = self.lookup("БІ́ЛИЙ", pos="a")
-        self.assertEqual(white["exact_total"], 2)
-        self.assertEqual({h["id"] for h in white["items"][:2]}, {"ukadj-white-colour", "ukadj-white-hair"})
+        self.assertEqual(white["exact_total"], 3)
+        self.assertEqual({h["id"] for h in white["items"][:3]}, {"ukadj-white-colour", "ukadj-white-hair", "ukadj-ax0135"})
         self.assertEqual(self.lookup("шепотіти")["items"][0]["id"], "ukv40-ss-v12")
         self.assertEqual(self.lookup("ukv40-s-v16")["items"][0]["id"], "ukv40-ss-v11")
         self.assertEqual(self.lookup("i2223", pos="a")["items"][0]["id"], "ukadj-white-colour")
 
     def test_pilot_cards_preserve_readings_case_endpoints_and_directions(self):
-        for pos, expected_edges in (("v", 52), ("a", 18)):
-            ids = [h["id"] for h in self.lookup(pos=pos, limit=100)["items"]]
+        for pos, expected_edges in (("v", 190), ("a", 284)):
+            total = self.lookup(pos=pos, limit=1)["total"]
+            ids = [h["id"] for offset in range(0, total, 100)
+                   for h in self.lookup(pos=pos, offset=offset, limit=100)["items"]]
             cards = {key: self.detail(key) for key in ids}
+            self.assertEqual(len(cards), total)
             seen = Counter()
             for card in cards.values():
                 self.assertEqual(card["root_path"], [])
@@ -344,8 +363,27 @@ class ReleaseTests(TestCase):
         self.assertFalse(icy["relations"])
         self.assertIn("pending", {c["status"] for c in icy["decisions"]})
 
+    def test_expanded_readings_preserve_reviewed_glosses_and_example_provenance(self):
+        fresh = self.detail("ukadj-ax0001")
+        reading = fresh["readings"][0]
+        self.assertEqual((fresh["definition"], reading["definition"]), ("Який недавно виник або який недавно створили.",) * 2)
+        self.assertEqual((reading["source_sense_number"], reading["corpus"]["pos"]), (1, "ADJ"))
+        citation, = reading["evidence"]
+        self.assertNotEqual(citation["text"], fresh["definition"])
+        self.assertEqual((citation["example"], citation["attribution"], citation["example_selector"], citation["example_provenance"]),
+                         ("Бунін читав свої нові оповідання", "(М. Коцюбинський)", "/synsets/0/examples/1", "attested"))
+        self.assertEqual(fresh["relations"][0]["other"]["concept_id"], "ukadj-ax0492")
+        editorial = self.detail("ukadj-heavy-weight")["readings"][0]
+        self.assertIn("Важку валізу довелося піднімати вдвох.", editorial["constructed_examples"])
+        self.assertIsNone(editorial["evidence"][0]["example"])
+        self.assertEqual(self.detail("ukv40-ss-vx0023", "/navigation")["parents"][0]["id"], "ukv40-ss-v11")
+        pending = self.detail("ukv40-ss-vx0126")
+        case = next(c for c in pending["decisions"] if c["id"] == "rel-vx0126-v31")
+        self.assertEqual((case["status"], case["tested_relation"]), ("pending", "hypernym"))
+        self.assertFalse(any(r["case_id"] == case["id"] for r in pending["relations"]))
+
     def test_read_only_api_paging_errors_and_openapi(self):
-        self.assertEqual(self.lookup(offset=3558)["items"], [])
+        self.assertEqual(self.lookup(offset=4580)["items"], [])
         for params in [{"limit": 0}, {"limit": 101}, {"offset": -1}, {"filter": "unknown"}, {"pos": "other"}, {"q": "a" * 201}]:
             self.assertEqual(self.client.get(BASE + "/synsets", params).status_code, 422)
         self.assertEqual(self.client.get(BASE + "/synsets/unknown").status_code, 404)
@@ -373,7 +411,7 @@ class ReleaseTests(TestCase):
              patch.object(Release.objects, "create", side_effect=RuntimeError("interrupted")):
             with self.assertRaisesRegex(RuntimeError, "interrupted"):
                 import_release(EXPORTS)
-        self.assertEqual(Synset.objects.count(), 3558)
+        self.assertEqual(Synset.objects.count(), 4580)
         self.assertEqual(self.detail(ROOT)["label"], "сутність")
         self.assertEqual(Release.objects.get().metadata, before)
 

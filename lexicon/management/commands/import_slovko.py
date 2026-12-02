@@ -11,7 +11,7 @@ class Command(BaseCommand):
     def add_arguments(self, parser):
         parser.add_argument("exports", type=Path, help="Frozen campaign's exports directory")
         parser.add_argument("--resources-root", type=Path, help="Slovko checkout containing sources/ and _ext/")
-        parser.add_argument("--pilots-root", type=Path, help="Experiments directory containing both frozen pilots")
+        parser.add_argument("--pilots-root", type=Path, help="Experiments directory containing the frozen verb and adjective exports")
 
     def handle(self, *args, **options):
         try:

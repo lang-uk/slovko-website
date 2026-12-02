@@ -34,7 +34,7 @@ test('each sense publishes its definition and the breadcrumb trail visitors can 
     expect(nodes.WebPage).toMatchObject({
       '@id': url, inLanguage: 'uk', breadcrumb: { '@id': crumbs['@id'] }, mainEntity: { '@id': nodes.DefinedTerm['@id'] },
     });
-    expect(nodes.WebPage.citation).toEqual(record.dataset_citations.map(source => ({
+    expect(nodes.WebPage.citation || []).toEqual(record.dataset_citations.map(source => ({
       '@type': 'CreativeWork', '@id': source.url, name: source.title, identifier: source.doi,
     })));
     expect(nodes.DefinedTerm).toMatchObject({ url, termCode: id, description: record.definition, inDefinedTermSet: origin + '/browse' });

@@ -81,6 +81,7 @@ class Publication(Schema):
 
 class Dataset(Schema):
     publications: list[Publication] = Field(description="Архівні публікації для цитування даних цієї збірки та програмного забезпечення.")
+    archived_datasets: list[Publication] = Field(description="Опубліковані знімки даних з іншим складом. Кожен DOI стосується вказаної версії.")
     revision: str
     exported_at: datetime
     verified_at: datetime
@@ -93,8 +94,8 @@ class Dataset(Schema):
     root: ConceptRef
     stats: Counts = Field(description="Покриття основного іменникового випуску.")
     pilots: list[PilotCoverage] = Field(default_factory=list, description="Окремі дослідні вибірки, встановлені для спільного пошуку.")
-    resource_coverage: dict[str, int] = Field(description="Кількість понять із відповідником PWN, ILI, OEWN або Wikidata, включно з кандидатними.")
-    dictionary_coverage: dict[str, int] = Field(description="Кількість понять, для яких знайдено хоча б один заголовок у відповідному українському словнику.")
+    resource_coverage: dict[str, int] = Field(description="Кількість іменникових понять із відповідником PWN, ILI, OEWN або Wikidata, включно з кандидатними.")
+    dictionary_coverage: dict[str, int] = Field(description="Кількість іменникових понять, для яких знайдено хоча б один заголовок у відповідному українському словнику.")
 
 
 class Member(Schema):
@@ -289,6 +290,7 @@ class PilotCitation(Schema):
     example: str | None = None
     attribution: str | None = None
     example_selector: str | None = None
+    example_provenance: Literal["attested"] | None = Field(None, description="Походження цитати зі словникового запису.")
 
 
 class CaseCitation(PilotCitation):
@@ -332,6 +334,8 @@ class PilotReading(Schema):
     definition: str
     aspect: Literal["imperfective", "perfective"] | None = None
     domain: str | None = None
+    source_sense_number: int | None = Field(None, description="Номер значення у вихідній словниковій статті, якщо його вказано.")
+    constructed_examples: list[str] = Field(default_factory=list, description="Редакційні приклади, складені для цього значення.")
     evidence: list[PilotCitation]
     grammar: PilotGrammar | None = None
     corpus: PilotFrequency | None = None
@@ -358,10 +362,11 @@ class PilotDecision(Schema):
     id: str
     status: Literal["accepted", "rejected", "pending", "separate"]
     classification: str
+    tested_relation: str | None = Field(None, description="Тип зв’язку, який перевіряли, якщо його названо в джерелі.")
     left: PilotEndpoint
     right: PilotEndpoint
     reason: str | None = Field(None, description="Підсумкове пояснення для прикметникової пари.")
-    probe: str | None = Field(None, description="Спеціально складений приклад для перевірки прикметникової пари.")
+    probe: str | None = Field(None, description="Приклад, використаний для перевірки прикметникової пари.")
     domain: str | None = None
     review_note: str | None = Field(None, description="Україномовний коментар другого рецензента дієслівної пари.")
     resolution: str | None = Field(None, description="Остаточне рішення щодо дієслівної пари мовою джерела.")

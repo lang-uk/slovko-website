@@ -10,6 +10,7 @@ test('find the dataset and software DOI links and their file terms', async ({ pa
   const citations = page.getByRole('region', { name: 'Як цитувати Словко' });
   const data = citations.getByRole('listitem').filter({ hasText: 'Набір даних' });
   const software = citations.getByRole('listitem').filter({ hasText: 'Код сайту та API' });
+  await expect(data).toContainText('Набір даних іншого випуску');
   await expect(data.getByRole('link', { name: /^DOI / })).toHaveAttribute('href', 'https://doi.org/10.5281/zenodo.24724244');
   await expect(data).toContainText('Ліцензію на файли ще не обрано.');
   await expect(software.getByRole('link', { name: /^DOI / })).toHaveAttribute('href', 'https://doi.org/10.5281/zenodo.24724246');
@@ -142,9 +143,10 @@ test('find verbs in shared search, follow aspect and manner, and retain the sear
   const pos = page.getByRole('combobox', { name: 'Частина мови' });
   await expect(pos).toHaveValue('all');
   await pos.selectOption('v');
-  const exact = page.getByRole('region', { name: '«писати» · 1 значення' });
+  const exact = page.getByRole('region', { name: '«писати» · 5 значень' });
   await expect(exact).toContainText('Пілот');
-  await exact.getByRole('link').click();
+  await expect(exact.getByRole('link')).toHaveCount(5);
+  await exact.getByRole('link', { name: /Виводити рукою/ }).click();
   await expect(page.getByRole('heading', { name: 'Видова пара' })).toBeVisible();
   await expect(page.getByText('Недоконаний вид')).toBeVisible();
   await expect(page.locator('.source-links').getByRole('link', { name: /ВЕСУМ/ })).toBeVisible();
@@ -164,12 +166,12 @@ test('find verbs in shared search, follow aspect and manner, and retain the sear
 
 test('distinguish adjective readings, follow a contrast, and keep a held pair out of the graph', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('link', { name: /Прикметники.*19 понять/ }).click();
-  await expect(page.getByRole('status')).toHaveText('19 понять');
+  await page.getByRole('link', { name: /Прикметники.*531 поняття/ }).click();
+  await expect(page.getByRole('status')).toHaveText('531 поняття');
   await page.getByRole('textbox').fill('білий');
   await page.getByRole('textbox').press('Enter');
-  const white = page.getByRole('region', { name: '«білий» · 2 значення' });
-  await expect(white.getByRole('link')).toHaveCount(2);
+  const white = page.getByRole('region', { name: '«білий» · 3 значення' });
+  await expect(white.getByRole('link')).toHaveCount(3);
   await white.getByRole('link', { name: /колір крейди/ }).click();
   await expect(page.getByRole('heading', { name: 'Близькі значення' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Протиставлення' })).toBeVisible();

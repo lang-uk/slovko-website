@@ -15,8 +15,7 @@ def snapshot_key(metadata):
     return hashlib.sha256(encoded).hexdigest()
 
 
-def publications_for(metadata):
-    records = PUBLISHED["datasets"].get(snapshot_key(metadata), []) + PUBLISHED["software"]
+def describe(records):
     return [
         {
             **record,
@@ -26,3 +25,13 @@ def publications_for(metadata):
         }
         for record in records
     ]
+
+
+def publications_for(metadata):
+    current = PUBLISHED["datasets"].get(snapshot_key(metadata), [])
+    return describe(current + PUBLISHED["software"])
+
+
+def archived_datasets_for(metadata):
+    current_key = snapshot_key(metadata)
+    return describe(record for key, records in PUBLISHED["datasets"].items() if key != current_key for record in records)
