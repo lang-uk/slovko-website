@@ -2,6 +2,15 @@
 from html.parser import HTMLParser
 
 from django.conf import settings
+from whitenoise.middleware import WhiteNoiseMiddleware
+
+
+class FrontendStaticMiddleware(WhiteNoiseMiddleware):
+    def __call__(self, request):
+        # The original demo URL serves the same release-aware home page as /.
+        if request.path_info == "/index.html":
+            return self.get_response(request)
+        return super().__call__(request)
 
 
 class EntryPoints(HTMLParser):

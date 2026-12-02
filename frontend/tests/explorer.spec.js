@@ -4,7 +4,7 @@ test.afterEach(async ({ page }) => {
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBeTruthy();
 });
 
-test('find the dataset and software DOI links and their file terms', async ({ page }) => {
+test('find the dataset and software DOIs and request the full research dataset', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('link', { name: 'Як цитувати', exact: true }).click();
   const citations = page.getByRole('region', { name: 'Як цитувати Словко' });
@@ -12,9 +12,10 @@ test('find the dataset and software DOI links and their file terms', async ({ pa
   const software = citations.getByRole('listitem').filter({ hasText: 'Код сайту та API' });
   await expect(data).toContainText('Набір даних іншого випуску');
   await expect(data.getByRole('link', { name: /^DOI / })).toHaveAttribute('href', 'https://doi.org/10.5281/zenodo.24724244');
-  await expect(data).toContainText('Ліцензію на файли ще не обрано.');
   await expect(software.getByRole('link', { name: /^DOI / })).toHaveAttribute('href', 'https://doi.org/10.5281/zenodo.24724246');
-  await expect(software).toContainText('Ліцензія MIT.');
+  const status = page.getByRole('region', { name: 'Статус публікації' });
+  await expect(status).toContainText('Найближчим часом ми плануємо опублікувати повний набір даних.');
+  await expect(status.getByRole('link')).toHaveAttribute('href', 'https://lang.org.ua/uk/contacts/');
 });
 
 test.describe('public HTML', () => {
@@ -64,7 +65,7 @@ test('search a word, distinguish senses, follow a parent and return to the resul
 
 test('disconnected concepts remain searchable with local parents and no invented root', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('link', { name: /375 понять Окремі гілки/ }).click();
+  await page.getByRole('navigation', { name: 'Дерево іменників' }).getByRole('link', { name: /Окремі гілки · 375 понять/ }).click();
   await expect(page.getByRole('status')).toHaveText('375 понять');
   await page.getByRole('textbox').fill('робота');
   await page.getByRole('button', { name: 'Знайти' }).click();
@@ -112,7 +113,7 @@ test('empty, error and pagination states, plus Ukrainian coverage copy', async (
   await expect(page.getByRole('heading', { name: 'Поняття не знайдено' })).toBeVisible();
   await page.getByRole('navigation', { name: 'Головна навігація' }).getByText('Про дані').click();
   await expect(page.getByRole('heading', { name: 'Хто перевіряв значення' })).toBeVisible();
-  await expect(page.getByText(/Відкрита публікація можлива після перевірки прав/)).toBeVisible();
+  await expect(page.getByText(/Для наукових досліджень повний набір уже доступний за запитом/)).toBeVisible();
 });
 
 test('API documentation and the client work with local resources only', async ({ page }) => {

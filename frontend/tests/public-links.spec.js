@@ -1,5 +1,42 @@
 import { test, expect } from '@playwright/test';
 
+test('the home page gives each part of speech a primary link in HTML and React', async ({ page, isMobile }) => {
+  const response = await page.goto('/');
+  const raw = await response.text();
+  await page.locator('.word-diagram').waitFor();
+  await expect(page.locator('.entry-cards .entry-card')).toHaveCount(3);
+  const versions = await page.evaluate(html => [new DOMParser().parseFromString(html, 'text/html'), document]
+    .map(doc => Array.from(doc.querySelectorAll('.entry-cards .entry-card'), link => [
+      link.querySelector('h3').textContent, link.querySelector('.collection-count').textContent.replace(/\s+/g, ' '),
+      link.getAttribute('href'),
+    ])), raw);
+  for (const cards of versions) {
+    expect(cards).toEqual([['Іменники', '3 500 понять', '/browse?pos=n'],
+      ['Дієслова', '549 понять', '/browse?pos=v'], ['Прикметники', '531 поняття', '/browse?pos=a']]);
+  }
+  if (isMobile) {
+    const lastCollection = await page.locator('.entry-card').last().boundingBox();
+    const example = await page.locator('.word-diagram').boundingBox();
+    expect(lastCollection.y + lastCollection.height).toBeLessThan(example.y);
+  }
+  await page.getByRole('region', { name: 'Дослідні добірки' }).getByRole('link', { name: /Дієслова/ }).click();
+  await expect(page.getByRole('status')).toHaveText('549 понять');
+});
+
+test('the citation page offers research access in the server and interactive copy', async ({ page }) => {
+  const response = await page.goto('/about#citations');
+  const raw = await response.text();
+  await page.locator('.release-panel').waitFor();
+  const versions = await page.evaluate(html => [new DOMParser().parseFromString(html, 'text/html'), document].map(doc => {
+    const section = doc.querySelector('section[aria-labelledby="publication-status"]');
+    return { heading: section.querySelector('h2').textContent, paragraphs: Array.from(section.querySelectorAll('p'), p => p.textContent),
+      contact: section.querySelector('a').href, rights: /ліцензі|перевірк[аиу] прав|обмежено доступ/i.test(doc.querySelector('main').textContent) };
+  }), raw);
+  expect(versions[0]).toEqual(versions[1]);
+  expect(versions[0]).toMatchObject({ heading: 'Статус публікації', contact: 'https://lang.org.ua/uk/contacts/', rights: false });
+  expect(versions[0].paragraphs.join(' ')).toContain('повний набір уже доступний за запитом');
+});
+
 function sourceUrls(record) {
   if (!record || typeof record !== 'object') return [];
   const own = record.url ? [record.url] : [];

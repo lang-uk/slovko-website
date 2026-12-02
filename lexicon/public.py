@@ -41,6 +41,18 @@ def unavailable(request):
     return page(request, "error", "Випуск ще не завантажено", status=503)
 
 
+def home(request):
+    release = Release.objects.values_list("metadata", flat=True).first()
+    collections = []
+    if release:
+        names = {"n": "Іменники", "v": "Дієслова", "a": "Прикметники"}
+        counts = {"n": release["stats"]["nodes"], **{p["pos"]: p["concepts"] for p in release.get("pilots", [])}}
+        collections = [(pos, names[pos], count) for pos, count in counts.items()]
+    return page(request, "home", "Український WordNet — словник значень",
+                "Шукайте іменники, дієслова й прикметники та досліджуйте зв’язки між поняттями.",
+                release=release, collections=collections, canonical=ORIGIN + "/")
+
+
 @transaction.atomic
 def concept(request, concept_id):
     try:

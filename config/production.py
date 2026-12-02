@@ -10,7 +10,7 @@ PUBLIC_EDITION = True
 WHITENOISE_ROOT = FRONTEND_DIST
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
-    "whitenoise.middleware.WhiteNoiseMiddleware",
+    "lexicon.entrypoints.FrontendStaticMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",

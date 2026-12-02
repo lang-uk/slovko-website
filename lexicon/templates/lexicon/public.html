@@ -1,4 +1,4 @@
-<!doctype html>
+{% load lexical %}<!doctype html>
 <html lang="uk">
 <head>
   <meta charset="utf-8">
@@ -25,7 +25,24 @@
     <nav aria-label="Головна навігація"><a href="/browse">Покажчик</a><a href="/about">Про дані</a><a href="/api/v1/docs">API</a></nav>
   </div></header>
   <main id="main" class="wrap inner-page" tabindex="-1">
-    {% if view == 'concept' %}
+    {% if view == 'home' %}
+      <h1>Словник значень</h1>
+      <p class="lead">Знайдіть українське слово, порівняйте його значення й простежте зв’язки між поняттями.</p>
+      <form action="/browse" method="get" role="search"><label>Слово, опис або ID <input type="search" name="q" maxlength="200"></label> <button class="btn primary" type="submit">Знайти</button></form>
+      {% if collections %}<section aria-labelledby="browse-heading" class="home-lower"><h2 id="browse-heading">Дослідні добірки</h2>
+        <div class="entry-cards">{% for pos, label, count in collections %}
+          <a class="entry-card" href="/browse?pos={{ pos }}"><div class="card-top"><h3>{{ label }}</h3></div><strong class="collection-count">{{ count|concept_count }}</strong></a>
+        {% endfor %}</div>
+        <nav class="tree-shortcuts" aria-label="Дерево іменників"><strong>Дерево іменників</strong>
+          <a href="{% url 'concept' release.root.id %}">Від кореня «сутність»</a>
+          <a href="/browse?pos=n&amp;filter=disconnected">Окремі гілки · {{ release.stats.disconnected|concept_count }}</a>
+        </nav></section>{% endif %}
+      <figure class="h-feed"><figcaption class="p-name">Одне слово, два значення</figcaption>
+        <p>Спробуйте «лист». Це може бути <span class="h-entry"><a class="u-url u-uid" href="/concept/ukwn-13173519-n"><span class="p-name">листок</span></a> (<span class="p-summary">орган рослини</span>)</span>
+          або <span class="h-entry"><a class="u-url u-uid" href="/concept/ukwn-04195686-n"><span class="p-name">аркуш</span></a> (<span class="p-summary">плоский виріб</span>)</span>.</p>
+      </figure>
+      <p><a href="/about#citations">Як цитувати</a> · <a href="/news/launch/">Оголошення про запуск</a></p>
+    {% elif view == 'concept' %}
       <nav id="breadcrumbs" aria-label="Шлях до сторінки"><ol class="breadcrumbs">
         {% for name, path in trail %}<li>{% if not forloop.first %}<span aria-hidden="true">›</span>{% endif %}
           {% if forloop.last %}<span aria-current="page">{{ name }}</span>{% else %}<a href="{{ path }}">{{ name }}</a>{% endif %}
@@ -69,9 +86,12 @@
         <h2 id="citations-heading">Як цитувати Словко</h2>
         {% if not dataset_published %}<p>Цей випуск даних поки що не має DOI. На окреме значення можна послатися за постійною адресою картки.</p>{% endif %}
         <ul>{% for record in publications %}<li><strong>{% if record in archived_datasets %}Набір даних іншого випуску{% elif record.kind == 'dataset' %}Набір даних{% else %}Код сайту та API{% endif %}</strong><br>
-          {% include "lexicon/citation.html" with record=record only %}<br>
-          <small>{% if record.files_access == 'open' %}Архів доступний для завантаження.{% else %}Доступ до завантаження архіву обмежено.{% endif %} {% if record.license %}Ліцензія {{ record.license }}.{% else %}Ліцензію на файли ще не обрано.{% endif %}</small></li>{% endfor %}
+          {% include "lexicon/citation.html" with record=record only %}</li>{% endfor %}
         </ul></section>{% endif %}
+      <section aria-labelledby="publication-status"><h2 id="publication-status">Статус публікації</h2>
+        <p>Це публічна дослідницька версія Словка. Найближчим часом ми плануємо опублікувати повний набір даних.</p>
+        <p>Для наукових досліджень повний набір уже доступний за запитом. <a href="https://lang.org.ua/uk/contacts/">Надішліть запит через контактну форму Lang-UK.</a></p>
+      </section>
       <p>Іменниковий випуск охоплює {{ release.stats.nodes }} понять. Для {{ release.stats.connected }} із них перевірено шлях до кореня «сутність». Решту {{ release.stats.disconnected }} можна знайти в пошуку та переглянути їхні місцеві зв’язки.</p>
       {% if release.pilots %}<ul>{% for pilot in release.pilots %}<li><a href="/browse?pos={{ pilot.pos }}">{% if pilot.pos == 'v' %}Дієслова{% else %}Прикметники{% endif %}</a> · понять — {{ pilot.concepts }}, значень слів — {{ pilot.senses }}.</li>{% endfor %}</ul>{% endif %}
       <p>Слова, визначення й зв’язки переглянули мовні моделі. Це дослідницька чернетка, що потребує фахової перевірки.</p>

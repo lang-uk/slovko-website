@@ -122,7 +122,7 @@ class ReleaseTests(TestCase):
                                              '<link rel="stylesheet" href="/assets/new.css">')
             (dist / ".vite").mkdir()
             (dist / ".vite/manifest.json").write_text('{"index.html":{"file":"assets/old.js"}}')
-            for url in ("/concept/ukwn-04195686-n", "/browse", "/about"):
+            for url in ("/", "/index.html", "/slovko-3000-20261031.html", "/concept/ukwn-04195686-n", "/browse", "/about"):
                 page = self.client.get(url)
                 self.assertContains(page, 'src="/assets/new.js"')
                 self.assertContains(page, 'href="/assets/new.css"')
@@ -145,8 +145,10 @@ class ReleaseTests(TestCase):
         ])
         about = self.client.get("/about")
         self.assertContains(about, "Набір даних іншого випуску")
-        self.assertContains(about, "Ліцензія MIT.")
-        self.assertContains(about, "Ліцензію на файли ще не обрано.")
+        self.assertContains(about, "Найближчим часом ми плануємо опублікувати повний набір даних.")
+        self.assertContains(about, "Для наукових досліджень повний набір уже доступний за запитом.")
+        self.assertContains(about, 'href="https://lang.org.ua/uk/contacts/"')
+        self.assertNotContains(about, "Ліцензі")
         for r in records:
             self.assertEqual(r["authors"], [{"name": "Chaplynskyi, Dmytro", "url": "https://orcid.org/0009-0000-0869-0999"}])
             self.assertEqual(r["creators"], [r["authors"][0]["name"]])

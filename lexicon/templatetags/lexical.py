@@ -3,9 +3,16 @@ from pathlib import Path
 from urllib.parse import quote
 
 from django import template
+from django.utils.formats import number_format
 
 register = template.Library()
 labels = json.loads((Path(__file__).resolve().parents[1] / "labels.json").read_text(encoding="utf-8"))
+
+
+@register.filter
+def concept_count(n):
+    word = "поняття" if 1 <= n % 10 <= 4 and not 11 <= n % 100 <= 14 else "понять"
+    return f"{number_format(n, force_grouping=True)} {word}"
 
 
 @register.filter
