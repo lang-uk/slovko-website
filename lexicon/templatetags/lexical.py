@@ -16,6 +16,11 @@ def concept_count(n):
 
 
 @register.filter
+def part_name(pos):
+    return labels["partsOfSpeech"][pos]
+
+
+@register.filter
 def source_name(key):
     return labels["sourceNames"].get(key, key)
 

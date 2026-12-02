@@ -15,6 +15,7 @@ from .models import Release, Synset
 from .resources import PWN_RELEASE
 from .search import Filter, PartOfSpeech, search
 from .structured_data import concept_json_ld
+from .templatetags.lexical import labels, part_name
 
 ORIGIN = "https://wordnet.lang.org.ua"
 HUB = "https://pubsubhubbub.appspot.com/"
@@ -24,7 +25,7 @@ LAUNCH_SUMMARY = (
     "3 558 карток українських понять доступні для пошуку й через API. "
     "Спробуйте знайти «лист», порівняти два значення й перейти до ширшого поняття."
 )
-PARTS = {"n": "Іменник", "v": "Дієслово", "a": "Прикметник"}
+PARTS = {"n": "Іменник", **labels["pilotParts"]}
 
 
 def page(request, view, title, description="", *, status=200, **context):
@@ -45,11 +46,10 @@ def home(request):
     release = Release.objects.values_list("metadata", flat=True).first()
     collections = []
     if release:
-        names = {"n": "Іменники", "v": "Дієслова", "a": "Прикметники"}
         counts = {"n": release["stats"]["nodes"], **{p["pos"]: p["concepts"] for p in release.get("pilots", [])}}
-        collections = [(pos, names[pos], count) for pos, count in counts.items()]
+        collections = [(pos, part_name(pos), count) for pos, count in counts.items()]
     return page(request, "home", "Український WordNet — словник значень",
-                "Шукайте іменники, дієслова й прикметники та досліджуйте зв’язки між поняттями.",
+                "Шукайте іменники, дієслова, прикметники й прислівники та досліджуйте зв’язки між поняттями.",
                 release=release, collections=collections, canonical=ORIGIN + "/")
 
 

@@ -103,7 +103,7 @@ code { font: .875rem/1.5 ui-monospace, "DejaVu Sans Mono", monospace; overflow-w
 .fork i:last-child { bottom: 0; border-bottom: 1.5px solid currentColor; border-bottom-left-radius: 5px; }
 .word-diagram > p { display: inline; background: #e6f2e4; color: #425947; font-size: .81rem; }
 .home-lower { padding-block: 2.65rem 3.1rem; }
-.entry-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; margin-top: 1.3rem; }
+.entry-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: 1rem; margin-top: 1.3rem; }
 .entry-card { display: block; border: 1px solid #b2beb3; border-top: 3px solid #567961; padding: 1.15rem 1.35rem 1.3rem; border-radius: 3px; color: var(--ink); text-decoration: none; }
 .entry-card:hover { background: #f3f8f1; color: var(--ink); border-color: #577d62; }
 .card-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: .85rem; }

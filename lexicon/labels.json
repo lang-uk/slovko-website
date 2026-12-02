@@ -1,4 +1,6 @@
 {
+  "partsOfSpeech": {"all": "Усі частини мови", "n": "Іменники", "v": "Дієслова", "a": "Прикметники", "r": "Прислівники"},
+  "pilotParts": {"v": "Дієслово", "a": "Прикметник", "r": "Прислівник"},
   "sourceNames": {
     "sum": "СУМ-20", "vesum": "ВЕСУМ", "ulif": "УЛІФ", "pwn": "Princeton WordNet 3.1",
     "ili": "Міжмовний індекс (ILI)", "oewn": "Open English WordNet", "wikidata": "Wikidata",

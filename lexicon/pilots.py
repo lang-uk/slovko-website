@@ -1,4 +1,4 @@
-"""Project the cumulative verb and adjective releases into the shared search index."""
+"""Project the frozen research collections into the shared search index."""
 import json
 from collections import Counter, defaultdict
 
@@ -10,6 +10,7 @@ from .sources import check_file, read_json
 EXPORTS = {
     "v": ("verb_expansion_20261127", "a9f8538f74d042e6d0798fdc11adfda00b774b86fa813472b6a7b60e758e6400"),
     "a": ("adj_expansion_20261127", "37d6bef88f43fb5427d6cee74ee8b6e751f9690d39cf449722985ab60c98111e"),
+    "r": ("adv_expansion_20261202", "a5a9c92303bcadae524463f402fe8350f824e2e6295df0622b00aede9fc088b9"),
 }
 
 
@@ -18,11 +19,15 @@ def read_inputs(root, pos):
     exports = root / folder / "exports"
     manifest = read_json(exports / "manifest.json", manifest_digest)
     files = {}
-    for name, digest in manifest["website_inputs"].items():
+    if pos == "r":
+        inputs = {name: manifest["files"][name] for name in ("graph.jsonl", "evidence.jsonl", "accepted.jsonl")}
+    else:
+        inputs = manifest["website_inputs"]
+    for name, digest in inputs.items():
         path = check_file(exports / name, digest)
         with path.open(encoding="utf-8") as stream:
             files[name] = [json.loads(line) for line in stream] if name.endswith(".jsonl") else json.load(stream)
-    return files, manifest
+    return files, manifest, {"manifest.json": manifest_digest, **inputs}
 
 
 def citation(source, key, line, selector, text):
@@ -35,7 +40,7 @@ def endpoint(concept_id, reading):
     return {"concept_id": concept_id, "sense_id": reading["id"], "lemma": reading["lemma"]}
 
 
-def verb_graph(files):
+def lexical_cards(files):
     rows = files["graph.jsonl"]
     entries = {row["sense"]: row for row in rows if row["kind"] == "entry"}
     evidence = {row["id"]: row for row in files["evidence.jsonl"]}
@@ -59,12 +64,16 @@ def verb_graph(files):
                 ref["example_provenance"] = "attested"
             readings.append({
                 "id": sense, "entry_id": entry["id"], "lemma": entry["lemma"], "definition": entry["definition"],
-                "aspect": entry["aspect"], "domain": entry["domain"], "evidence": [ref],
+                **({"aspect": entry["aspect"]} if "aspect" in entry else {}), "domain": entry["domain"], "evidence": [ref],
                 "grammar": record["grammar"], "corpus": record["corpus"],
                 "source_sense_number": anchor.get("sense_id"), "constructed_examples": record.get("constructed_examples", []),
             })
         cards[node["id"]] = {"definition": node["definition"], "readings": readings}
+    return cards, by_evidence
 
+
+def verb_graph(files):
+    cards, by_evidence = lexical_cards(files)
     supplementary = defaultdict(list)
     for row in files["supplementary-evidence.jsonl"]:
         ref = citation(row["source"], {"id": row["id"]}, row["line"], row["selector"], None)
@@ -82,7 +91,7 @@ def verb_graph(files):
         }
 
     edges = defaultdict(list)
-    for row in rows:
+    for row in files["graph.jsonl"]:
         origin = row["id"] if row["kind"] == "synset" else row["synset"]
         for rel in row["relations"]:
             case = cases[rel["request"]]
@@ -144,10 +153,61 @@ def adjective_graph(files):
     return cards, edges, cases
 
 
+def adverb_pair(left_id, right_id, kind):
+    first, second = sorted((left_id, right_id))
+    return f"{first}.{kind}.{second}"
+
+
+def adverb_graph(files):
+    cards, ends = lexical_cards(files)
+    evidence = {row["id"]: row for row in files["evidence.jsonl"]}
+    by_sense = {end["sense_id"]: key for key, end in ends.items()}
+    cases = {}
+    for row in files["accepted.jsonl"]:
+        key = row["id"]
+        source = evidence[key]
+        local = ends[key]
+        reading, = cards[local["concept_id"]]["readings"]
+        votes = {}
+        for reviewer, vote in row["relation_votes"].items():
+            target, kind = vote["target"], vote["type"]
+            votes[reviewer] = {**vote, "target": ends[target] if target else None}
+            if target is None:
+                continue
+            pair = adverb_pair(key, target, kind)
+            if pair not in cases:
+                cases[pair] = {"id": pair, "status": "pending", "classification": kind, "tested_relation": kind,
+                               "left": local, "right": ends[target]}
+            if row["relation"] == {"target": target, "type": kind}:
+                cases[pair]["status"] = "accepted"
+        reading["adverb"] = {
+            **{field: source[field] for field in ("sense_selector", "sum_pos", "homonym", "usage_labels", "ambiguity", "derivation")},
+            "review_rationales": {"a": row["rationale_a"], "b": row["rationale_b"]}, "relation_votes": votes,
+        }
+
+    edges = defaultdict(list)
+    seen = set()
+    for entry in files["graph.jsonl"]:
+        if entry["kind"] != "entry":
+            continue
+        key = entry["evidence"]
+        for link in entry["relations"]:
+            target, kind = by_sense[link["target"]], link["relation"]
+            pair = adverb_pair(key, target, kind)
+            if cases[pair]["status"] != "accepted" or (pair, key) in seen:
+                raise ValueError(f"Inconsistent adverb relation {pair}")
+            seen.add((pair, key))
+            edges[entry["synset"]].append({"case_id": pair, "category": "adverb", "type": kind,
+                                           "direction": "outgoing", "local_sense": entry["sense"], "other": ends[target]})
+    if len(seen) != 2 * sum(c["status"] == "accepted" for c in cases.values()):
+        raise ValueError("Accepted adverb relations must occur on both senses")
+    return cards, edges, cases
+
+
 def project_pilots(root):
     summaries, details, pilots = [], [], []
-    for pos, project in (("v", verb_graph), ("a", adjective_graph)):
-        files, manifest = read_inputs(root, pos)
+    for pos, project in (("v", verb_graph), ("a", adjective_graph), ("r", adverb_graph)):
+        files, manifest, digests = read_inputs(root, pos)
         revision = manifest["revision"]
         cards, edges, cases = project(files)
         senses = sum(len(c["readings"]) for c in cards.values())
@@ -161,7 +221,7 @@ def project_pilots(root):
         pilots.append({
             "pos": pos, "revision": revision, "concepts": len(cards),
             "senses": senses, "decisions": counts, "review": "model_reviewed",
-            "source_sha256": {"manifest.json": EXPORTS[pos][1], **manifest["website_inputs"]},
+            "source_sha256": digests,
         })
         for key, card in cards.items():
             readings = card["readings"]

@@ -49,6 +49,12 @@
     </li>{% endfor %}
   </ul>
   {% for example in reading.constructed_examples %}<figure><blockquote>{{ example }}</blockquote><figcaption>Створений приклад</figcaption></figure>{% endfor %}
+  {% if reading.adverb.derivation %}<h3>Значення твірного прикметника у СУМ</h3><ul>{% for d in reading.adverb.derivation %}<li><a href="{{ d.url }}">{{ d.lemma }}</a> · {{ d.definition }}</li>{% endfor %}</ul>{% endif %}
+  {% if reading.adverb %}<details class="fold"><summary>Як перевіряли це значення</summary>
+    {% for role, vote in reading.adverb.relation_votes.items %}<div class="review-item">
+      {% if role == 'a' %}<strong>Перший перегляд</strong><p>{{ reading.adverb.review_rationales.a }}</p>{% else %}<strong>Другий перегляд</strong><p>{{ reading.adverb.review_rationales.b }}</p>{% endif %}
+      {% if vote.target %}<p>{{ vote.type|relation_name }} · <a href="{% url 'concept' vote.target.concept_id %}">{{ vote.target.lemma }}</a></p>{% endif %}<p>{{ vote.rationale }}</p>
+    </div>{% endfor %}</details>{% endif %}
   {% with ref=reading.reference %}{% if ref %}<p><strong>Англійське значення для порівняння</strong> · <span lang="en">{{ ref.lemmas|join:", " }}</span></p>
     <p><a href="{{ pwn_release }}">PWN 3.1</a> · {{ ref.id }} · <a href="https://globalwordnet.github.io/cili/{{ ref.ili|urlencode:'' }}">ILI {{ ref.ili }}</a></p>
     <ul>{% for item in ref.related_records %}<li><a href="{{ item.url }}">{{ item.resource|source_name }} · {{ item.identifier }}</a> · за {{ item.via }}</li>{% endfor %}</ul>

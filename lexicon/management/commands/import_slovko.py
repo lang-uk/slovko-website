@@ -6,12 +6,12 @@ from lexicon.importer import import_release
 
 
 class Command(BaseCommand):
-    help = "Verify and import the noun release and optional verb and adjective pilots."
+    help = "Verify and import the noun release and optional verb, adjective and adverb collections."
 
     def add_arguments(self, parser):
         parser.add_argument("exports", type=Path, help="Frozen campaign's exports directory")
         parser.add_argument("--resources-root", type=Path, help="Slovko checkout containing sources/ and _ext/")
-        parser.add_argument("--pilots-root", type=Path, help="Experiments directory containing the frozen verb and adjective exports")
+        parser.add_argument("--pilots-root", type=Path, help="Experiments directory containing the frozen research collections")
 
     def handle(self, *args, **options):
         try:

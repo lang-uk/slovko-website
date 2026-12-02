@@ -72,7 +72,7 @@ class ReleaseTests(TestCase):
         xml = ET.fromstring(self.client.get("/sitemap.xml").content)
         locations = [e.text for e in xml.iter("{http://www.sitemaps.org/schemas/sitemap/0.9}loc")]
         concepts = {origin + "/concept/" + key for key in Synset.objects.values_list("id", flat=True)}
-        self.assertEqual(len(concepts), 4580)
+        self.assertEqual(len(concepts), 5080)
         self.assertEqual(len(locations), len(set(locations)))
         self.assertEqual(set(locations), concepts | {origin + path for path in ("/", "/about", "/browse", "/news/launch/")})
         feed = self.client.get("/feed.xml")
@@ -170,7 +170,11 @@ class ReleaseTests(TestCase):
         # Recreate the launch snapshot's identity from the two original frozen pilots.
         release = Release.objects.get()
         launch = []
-        for pilot, folder in zip(release.metadata["pilots"], ("verb40_20261125", "adj_clusters_20261125"), strict=True):
+        launch_folders = {"v": "verb40_20261125", "a": "adj_clusters_20261125"}
+        for pilot in release.metadata["pilots"]:
+            if pilot["pos"] not in launch_folders:
+                continue
+            folder = launch_folders[pilot["pos"]]
             digests = {name: hashlib.sha256((SOURCE / "experiments" / folder / name).read_bytes()).hexdigest()
                        for name in pilot["source_sha256"] if name != "manifest.json"}
             launch.append({**pilot, "revision": folder, "source_sha256": digests})
@@ -301,9 +305,10 @@ class ReleaseTests(TestCase):
 
     def test_pilot_search_coverage_and_stable_identifiers(self):
         meta = self.client.get(BASE + "/dataset").json()
-        self.assertEqual(self.lookup(limit=1)["total"], 4580)
+        self.assertEqual(self.lookup(limit=1)["total"], 5080)
         expected = {"v": (549, 550, {"accepted": 96, "rejected": 15, "pending": 16}),
-                    "a": (531, 531, {"accepted": 142, "separate": 9, "pending": 34})}
+                    "a": (531, 531, {"accepted": 142, "separate": 9, "pending": 34}),
+                    "r": (500, 500, {"accepted": 170, "pending": 69})}
         self.assertEqual({p["pos"]: (p["concepts"], p["senses"], p["decisions"]) for p in meta["pilots"]}, expected)
         for p in meta["pilots"]:
             hits = self.lookup(pos=p["pos"], limit=100)
@@ -318,7 +323,7 @@ class ReleaseTests(TestCase):
         self.assertEqual(self.lookup("i2223", pos="a")["items"][0]["id"], "ukadj-white-colour")
 
     def test_pilot_cards_preserve_readings_case_endpoints_and_directions(self):
-        for pos, expected_edges in (("v", 190), ("a", 284)):
+        for pos, expected_edges in (("v", 190), ("a", 284), ("r", 340)):
             total = self.lookup(pos=pos, limit=1)["total"]
             ids = [h["id"] for offset in range(0, total, 100)
                    for h in self.lookup(pos=pos, offset=offset, limit=100)["items"]]
@@ -384,8 +389,27 @@ class ReleaseTests(TestCase):
         self.assertEqual((case["status"], case["tested_relation"]), ("pending", "hypernym"))
         self.assertFalse(any(r["case_id"] == case["id"] for r in pending["relations"]))
 
+    def test_adverbs_preserve_senses_citations_and_reviewed_links(self):
+        hits = self.lookup("раніше", pos="r")
+        self.assertEqual(hits["exact_total"], 4)
+        self.assertEqual(len({hit["definition"] for hit in hits["items"][:4]}), 4)
+        past = self.detail("ukadv-ss-av0003")
+        links = {(e["type"], e["other"]["lemma"]) for e in past["relations"]}
+        self.assertEqual(links, {("antonym", "нині"), ("near_synonym", "давно")})
+        record = self.detail("ukadv-ss-av0033")
+        reading, = record["readings"]
+        quote, = reading["evidence"]
+        self.assertEqual(quote["example_provenance"], "attested")
+        self.assertTrue(quote["attribution"] and quote["example"])
+        self.assertEqual((reading["grammar"]["pos_code"], reading["corpus"]["pos"]), ("присл", "ADV"))
+        base = reading["adverb"]["derivation"][0]
+        self.assertEqual((base["lemma"], base["url"]), ("ПРИБЛИ́ЗНИЙ", "https://sum20ua.com/Entry/index?wordid=90390"))
+        self.assertEqual(set(reading["adverb"]["review_rationales"]), {"a", "b"})
+        self.assertEqual({e["source"] for e in record["dictionary_entries"]}, {"sum", "vesum", "ulif"})
+        self.assertTrue(all(e["pos"] == "adv" for e in record["dictionary_entries"] if e["source"] != "sum"))
+
     def test_read_only_api_paging_errors_and_openapi(self):
-        self.assertEqual(self.lookup(offset=4580)["items"], [])
+        self.assertEqual(self.lookup(offset=5080)["items"], [])
         for params in [{"limit": 0}, {"limit": 101}, {"offset": -1}, {"filter": "unknown"}, {"pos": "other"}, {"q": "a" * 201}]:
             self.assertEqual(self.client.get(BASE + "/synsets", params).status_code, 422)
         self.assertEqual(self.client.get(BASE + "/synsets/unknown").status_code, 404)
@@ -396,7 +420,7 @@ class ReleaseTests(TestCase):
         schema = self.client.get(BASE + "/openapi.json").json()
         operations = [op for path in schema["paths"].values() for op in path.values()]
         detail_schema = schema["paths"]["/api/v1/synsets/{concept_id}"]["get"]["responses"]["200"]["content"]["application/json"]["schema"]
-        self.assertEqual(set(detail_schema["discriminator"]["mapping"]), {"n", "v", "a"})
+        self.assertEqual(set(detail_schema["discriminator"]["mapping"]), {"n", "v", "a", "r"})
         self.assertEqual({op["operationId"] for op in operations}, {"getDataset", "searchSynsets", "getSynset", "getNavigation"})
         self.assertTrue(all(op.get("description") and op.get("summary") for op in operations))
         self.assertContains(self.client.get(BASE + "/docs"), "/static/ninja/swagger-ui-bundle.js")
@@ -413,7 +437,7 @@ class ReleaseTests(TestCase):
              patch.object(Release.objects, "create", side_effect=RuntimeError("interrupted")):
             with self.assertRaisesRegex(RuntimeError, "interrupted"):
                 import_release(EXPORTS)
-        self.assertEqual(Synset.objects.count(), 4580)
+        self.assertEqual(Synset.objects.count(), 5080)
         self.assertEqual(self.detail(ROOT)["label"], "сутність")
         self.assertEqual(Release.objects.get().metadata, before)
 

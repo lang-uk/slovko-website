@@ -12,7 +12,7 @@ class ConceptRef(Schema):
 
 
 class Summary(ConceptRef):
-    pos: Literal["n", "v", "a"] = Field(description="n — іменник, v — дієслово з пілоту, a — прикметник із пілоту.")
+    pos: Literal["n", "v", "a", "r"] = Field(description="n — іменник, v — дієслово, a — прикметник, r — прислівник.")
     definition: str
     lemmas: list[str] = Field(description="Прийняті слова саме для цього значення. Порожній список означає, що слово ще не дібрали.")
     connected: bool | None = Field(description="Для іменника — чи підтверджено шлях до кореня. Для пілотів — null.")
@@ -51,7 +51,7 @@ class Counts(Schema):
 
 
 class PilotCoverage(Schema):
-    pos: Literal["v", "a"]
+    pos: Literal["v", "a", "r"]
     revision: str
     concepts: int
     senses: int = Field(description="Кількість окремих значень слів у пілоті.")
@@ -327,6 +327,47 @@ class PilotFrequency(Schema):
     freq_in_corpus: float
 
 
+class PilotEndpoint(Schema):
+    concept_id: str = Field(description="Сталий ID картки для переходу.")
+    sense_id: str = Field(description="Конкретне значення слова, якого стосується порівняння.")
+    lemma: str
+
+
+class AdverbDerivation(Schema):
+    """Прикметникове значення СУМ, на яке посилається тлумачення прислівника."""
+    source: Literal["sum"]
+    id: int
+    lemma: str
+    line: int
+    selector: str
+    sense_id: int
+    definition: str
+    url: str
+
+
+class AdverbAmbiguity(Schema):
+    derivation_readings: int
+    glosses_in_sense: int
+    grammar_other_pos: list[str]
+
+
+class AdverbVote(Schema):
+    type: Literal["near_synonym", "antonym"] | None
+    target: PilotEndpoint | None
+    rationale: str
+
+
+class AdverbEvidence(Schema):
+    sense_selector: str
+    sum_pos: str
+    homonym: str | None
+    usage_labels: list[str]
+    ambiguity: AdverbAmbiguity
+    derivation: list[AdverbDerivation]
+    review_rationales: dict[Literal["a", "b"], str] = Field(description="Пояснення двох модельних переглядів значення.")
+    relation_votes: dict[Literal["a", "b"], AdverbVote] = Field(description="Пропозиції рецензентів. Прийняті зв’язки наведено в relations.")
+
+
 class PilotReading(Schema):
     id: str
     entry_id: str | None = None
@@ -340,19 +381,14 @@ class PilotReading(Schema):
     grammar: PilotGrammar | None = None
     corpus: PilotFrequency | None = None
     reference: EnglishReference | None = None
-
-
-class PilotEndpoint(Schema):
-    concept_id: str = Field(description="Сталий ID картки для переходу.")
-    sense_id: str = Field(description="Конкретне значення слова, якого стосується порівняння.")
-    lemma: str
+    adverb: AdverbEvidence | None = None
 
 
 class PilotRelation(Schema):
     case_id: str
     type: Literal["hypernym", "hyponym", "simple_aspect_ip", "simple_aspect_pi", "aspect_pair_ip",
                   "aspect_pair_pi", "onset_of", "has_onset", "near_synonym", "antonym", "similar"]
-    category: Literal["troponymy", "hypernym", "aspect", "phase", "adjective"]
+    category: Literal["troponymy", "hypernym", "aspect", "phase", "adjective", "adverb"]
     direction: Literal["outgoing", "incoming"] = Field(description="Відносно цієї картки. Для similar напрямок у джерелі веде від залежного прикметника до основного.")
     local_sense: str
     other: PilotEndpoint
@@ -375,7 +411,7 @@ class PilotDecision(Schema):
 
 class PilotDetail(ConceptCard):
     revision: str
-    pos: Literal["v", "a"]
+    pos: Literal["v", "a", "r"]
     connected: None
     readings: list[PilotReading]
     dictionary_entries: list[DictionaryEntry] = Field(default_factory=list, description="Збіги словникових заголовків. Для ВЕСУМ та УЛІФ також збігається частина мови.")

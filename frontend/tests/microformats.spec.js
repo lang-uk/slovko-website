@@ -24,12 +24,12 @@ test('the home page introduces two independently identifiable senses of лист
   }));
 });
 
-test('noun, verb, adjective and description-only senses identify themselves by clean permalinks', async ({ page, request, baseURL }) => {
+test('all parts of speech and description-only senses identify themselves by clean permalinks', async ({ page, request, baseURL }) => {
   const { publications } = await (await request.get('/api/v1/dataset')).json();
   const datasets = publications.filter(record => record.kind === 'dataset');
   for (const [id, part] of [
     ['ukwn-04195686-n', 'Іменник'], ['ukv40-ss-v19', 'Дієслово'],
-    ['ukadj-white-colour', 'Прикметник'], ['ukwn-00001930-n', 'Іменник'],
+    ['ukadj-white-colour', 'Прикметник'], ['ukadv-ss-av0003', 'Прислівник'], ['ukwn-00001930-n', 'Іменник'],
   ]) {
     const path = '/concept/' + id;
     const record = await (await request.get('/api/v1/synsets/' + id)).json();

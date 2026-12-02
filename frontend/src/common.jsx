@@ -3,8 +3,7 @@ import { AlertCircle, Search, X } from 'lucide-react';
 import labels from '../../lexicon/labels.json';
 
 export const ROOT_API = '/api/v1';
-export const partsOfSpeech = { all: 'Усі частини мови', n: 'Іменники', v: 'Дієслова', a: 'Прикметники' };
-export const pilotParts = { v: 'Дієслово', a: 'Прикметник' };
+export const { partsOfSpeech, pilotParts } = labels;
 export const filters = {
   all: 'Усі поняття',
   members: 'З українськими словами',

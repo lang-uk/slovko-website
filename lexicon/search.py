@@ -32,6 +32,7 @@ class PartOfSpeech(str, Enum):
     noun = "n"
     verb = "v"
     adjective = "a"
+    adverb = "r"
 
 
 def index_fields(key, label, lemmas, texts):

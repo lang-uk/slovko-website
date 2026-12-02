@@ -4,7 +4,7 @@ test('the home page gives each part of speech a primary link in HTML and React',
   const response = await page.goto('/');
   const raw = await response.text();
   await page.locator('.word-diagram').waitFor();
-  await expect(page.locator('.entry-cards .entry-card')).toHaveCount(3);
+  await expect(page.locator('.entry-cards .entry-card')).toHaveCount(4);
   const versions = await page.evaluate(html => [new DOMParser().parseFromString(html, 'text/html'), document]
     .map(doc => Array.from(doc.querySelectorAll('.entry-cards .entry-card'), link => [
       link.querySelector('h3').textContent, link.querySelector('.collection-count').textContent.replace(/\s+/g, ' '),
@@ -12,15 +12,19 @@ test('the home page gives each part of speech a primary link in HTML and React',
     ])), raw);
   for (const cards of versions) {
     expect(cards).toEqual([['Іменники', '3 500 понять', '/browse?pos=n'],
-      ['Дієслова', '549 понять', '/browse?pos=v'], ['Прикметники', '531 поняття', '/browse?pos=a']]);
+      ['Дієслова', '549 понять', '/browse?pos=v'], ['Прикметники', '531 поняття', '/browse?pos=a'],
+      ['Прислівники', '500 понять', '/browse?pos=r']]);
   }
   if (isMobile) {
     const lastCollection = await page.locator('.entry-card').last().boundingBox();
     const example = await page.locator('.word-diagram').boundingBox();
     expect(lastCollection.y + lastCollection.height).toBeLessThan(example.y);
   }
-  await page.getByRole('region', { name: 'Дослідні добірки' }).getByRole('link', { name: /Дієслова/ }).click();
-  await expect(page.getByRole('status')).toHaveText('549 понять');
+  await page.getByRole('region', { name: 'Дослідні добірки' }).getByRole('link', { name: /Прислівники/ }).click();
+  await expect(page.getByRole('status')).toHaveText('500 понять');
+  await page.getByRole('textbox').fill('раніше');
+  await page.getByRole('button', { name: 'Знайти' }).click();
+  await expect(page.getByRole('region', { name: '«раніше» · 4 значення' }).getByRole('link')).toHaveCount(4);
 });
 
 test('the citation page offers research access in the server and interactive copy', async ({ page }) => {
@@ -47,7 +51,7 @@ function sourceUrls(record) {
 
 test('source links and relation targets survive loading the interactive card', async ({ page, request }) => {
   for (const id of ['ukwn-04195686-n', 'ukwn-02777507-n', 'ukwn-00003553-n', 'ukwn-00002137-n',
-                    'ukv40-ss-v19', 'ukadj-white-colour', 'ukv40-ss-vx0023', 'ukadj-ax0001']) {
+                    'ukv40-ss-v19', 'ukadj-white-colour', 'ukv40-ss-vx0023', 'ukadj-ax0001', 'ukadv-ss-av0033']) {
     const record = await (await request.get('/api/v1/synsets/' + id)).json();
     const response = await page.goto('/concept/' + id);
     const source = await response.text();
@@ -72,8 +76,8 @@ test('source links and relation targets survive loading the interactive card', a
   }
 });
 
-test('read an attributed example and follow a new adjective or verb relation', async ({ page, request }) => {
-  for (const [id, target] of [['ukadj-ax0001', 'ukadj-ax0492'], ['ukv40-ss-vx0023', 'ukv40-ss-v11']]) {
+test('read an attributed example and follow adjective, verb and adverb relations', async ({ page, request }) => {
+  for (const [id, target] of [['ukadj-ax0001', 'ukadj-ax0492'], ['ukv40-ss-vx0023', 'ukv40-ss-v11'], ['ukadv-ss-av0003', 'ukadv-ss-av0027']]) {
     const card = await (await request.get('/api/v1/synsets/' + id)).json();
     const quote = card.readings[0].evidence[0];
     const response = await page.goto('/concept/' + id);

@@ -1,5 +1,5 @@
 import { ChevronRight, SlidersHorizontal } from 'lucide-react';
-import { browse, concept, conceptCount, counted, filters, format, partsOfSpeech, RequestState, SearchBox, Tags, useJson } from './common';
+import { browse, concept, conceptCount, counted, filters, format, partsOfSpeech, pilotParts, RequestState, SearchBox, Tags, useJson } from './common';
 
 const PAGE_SIZE = 20;
 const nounFilters = new Set(['connected', 'disconnected', 'empty', 'held']);
@@ -53,7 +53,7 @@ export default function Browse({ route }) {
       <div className="filter-field"><label htmlFor="pos">Частина мови</label>
         <select id="pos" value={pos} onChange={e => {
           const next = e.target.value;
-          location.assign(browse({ q, pos: next, filter: ['v', 'a'].includes(next) && nounFilters.has(filter) ? 'all' : filter }));
+          location.assign(browse({ q, pos: next, filter: pilotParts[next] && nounFilters.has(filter) ? 'all' : filter }));
         }}>
           {Object.entries(partsOfSpeech).map(([value, name]) => <option key={value} value={value}>{name}</option>)}
         </select>
@@ -61,7 +61,7 @@ export default function Browse({ route }) {
       <div className="filter-field"><label htmlFor="filter"><SlidersHorizontal size={15} aria-hidden="true" />Показати</label>
         <select id="filter" value={filter} onChange={e => { location.assign(browse({ q, pos, filter: e.target.value })); }}>
           {Object.entries(filters).map(([value, name]) => <option key={value} value={value}
-            disabled={['v', 'a'].includes(pos) && nounFilters.has(value)}>{name}</option>)}
+            disabled={Boolean(pilotParts[pos]) && nounFilters.has(value)}>{name}</option>)}
         </select>
       </div>
       {data && <span className="result-count" role="status">{conceptCount(data.total)}</span>}

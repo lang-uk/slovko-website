@@ -16,16 +16,17 @@ class UkrainianJSON(JSONRenderer):
 
 
 api = NinjaAPI(
-    title="Словко · API", version="1.1.0", renderer=UkrainianJSON(),
+    title="Словко · API", version="1.2.0", renderer=UkrainianJSON(),
     docs=Swagger(settings={"validatorUrl": None}),
     description=(
-        "Український ворднет з іменниковим випуском та пілотами дієслів і прикметників. API для читання, без ключа. "
+        "Український ворднет з іменниками, дієсловами, прикметниками й прислівниками. API для читання, без ключа. "
         "Почніть із GET /dataset, знайдіть слово через /synsets?q=лист і відкрийте /synsets/{id}. "
         "Активні зв’язки, пропозиції й довідкові зіставлення мають окремі поля. "
         "Дослідницька чернетка, яку переглянули мовні моделі. Походження даних і стан перевірки наведено у /dataset та картках.\n\n"
         "[Два значення слова «лист»](/api/v1/synsets?q=лист&limit=2) · "
         "[Дієслово «писати»](/api/v1/synsets?q=писати&pos=v) · "
         "[Прикметник «білий»](/api/v1/synsets?q=білий&pos=a) · "
+        "[Прислівник «раніше»](/api/v1/synsets?q=раніше&pos=r) · "
         "[Ширші та вужчі поняття](/api/v1/synsets/ukwn-04195686-n/navigation) · "
         "[Схема OpenAPI](/api/v1/openapi.json)"
     ),
@@ -57,7 +58,7 @@ def synsets(
     request,
     q: str = Query("", max_length=200, description="Українське слово, частина визначення або ID. Наприклад, лист, i35545."),
     filter: Filter = Query(Filter.all, description="connected і disconnected стосуються лише шляху іменників до кореня. review включає відкладені пари пілотів."),
-    pos: PartOfSpeech = Query(PartOfSpeech.all, description="all охоплює всі встановлені набори, n — іменники, v — дієслова, a — прикметники."),
+    pos: PartOfSpeech = Query(PartOfSpeech.all, description="all охоплює всі встановлені набори, n — іменники, v — дієслова, a — прикметники, r — прислівники."),
     limit: int = Query(20, ge=1, le=100, description="Кількість записів на сторінці (1–100)."),
     offset: int = Query(0, ge=0, le=2_147_483_647, description="Скільки збігів пропустити, починаючи з нуля."),
 ):
@@ -100,8 +101,8 @@ def synset(request, concept_id: str = Path(..., description="Сталий ID, н
 def hierarchy(request, concept_id: str = Path(..., description="Сталий ID поняття.")):
     """Усі безпосередні батьки й діти та один шлях від основного кореня.
     У відокремленій гілці дозволені переходи між її реальними вузлами. Для дієслів доступні
-    локальні ширші та вужчі дії. Пілоти мають порожній root_path. Асоціації прикметників
-    містяться в relations на картці, тому всі три списки навігації прикметника порожні."""
+    локальні ширші та вужчі дії. Пілоти мають порожній root_path. Картки прикметників і
+    прислівників містять лексичні зв’язки у relations, а списки навігації для них порожні."""
     row = get_record(concept_id)
     if isinstance(row, Status):
         return row

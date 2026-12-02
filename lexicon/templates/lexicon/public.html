@@ -71,7 +71,7 @@
           {% if scope != 'all' %}<input type="hidden" name="filter" value="{{ scope }}">{% endif %}
           <button class="btn primary" type="submit">Знайти</button>
         </form>
-        <p><a href="/browse?pos=n">Іменники</a> · <a href="/browse?pos=v">Дієслова</a> · <a href="/browse?pos=a">Прикметники</a> · <a href="/browse?filter=disconnected">Без шляху до кореня</a></p>
+        <p><a href="/browse?pos=n">Іменники</a> · <a href="/browse?pos=v">Дієслова</a> · <a href="/browse?pos=a">Прикметники</a> · <a href="/browse?pos=r">Прислівники</a> · <a href="/browse?filter=disconnected">Без шляху до кореня</a></p>
         <p>Знайдено понять — {{ results.total }}.</p>
         <ul class="result-list">{% for item in results.items %}
           <li class="h-entry"><a class="result-row u-url u-uid" href="{% url 'concept' item.id %}"><div>
@@ -93,7 +93,7 @@
         <p>Для наукових досліджень повний набір уже доступний за запитом. <a href="https://lang.org.ua/uk/contacts/">Надішліть запит через контактну форму Lang-UK.</a></p>
       </section>
       <p>Іменниковий випуск охоплює {{ release.stats.nodes }} понять. Для {{ release.stats.connected }} із них перевірено шлях до кореня «сутність». Решту {{ release.stats.disconnected }} можна знайти в пошуку та переглянути їхні місцеві зв’язки.</p>
-      {% if release.pilots %}<ul>{% for pilot in release.pilots %}<li><a href="/browse?pos={{ pilot.pos }}">{% if pilot.pos == 'v' %}Дієслова{% else %}Прикметники{% endif %}</a> · понять — {{ pilot.concepts }}, значень слів — {{ pilot.senses }}.</li>{% endfor %}</ul>{% endif %}
+      {% if release.pilots %}<ul>{% for pilot in release.pilots %}<li><a href="/browse?pos={{ pilot.pos }}">{{ pilot.pos|part_name }}</a> · понять — {{ pilot.concepts }}, значень слів — {{ pilot.senses }}.</li>{% endfor %}</ul>{% endif %}
       <p>Слова, визначення й зв’язки переглянули мовні моделі. Це дослідницька чернетка, що потребує фахової перевірки.</p>
       <p><a href="/api/v1/dataset">Походження й підрахунки в API</a> · <a href="/news/launch/">Оголошення про запуск</a></p>
     {% elif view == 'launch' %}

@@ -1,10 +1,11 @@
-import { BookOpen, FileText, Footprints, GitBranch, Leaf, Network, Palette, ScanSearch, Sprout } from 'lucide-react';
+import { BookOpen, Compass, FileText, Footprints, GitBranch, Leaf, Network, Palette, ScanSearch, Sprout } from 'lucide-react';
 import { browse, concept, conceptCount, partsOfSpeech, RequestState, SearchBox } from './common';
 
 const collections = {
   n: { icon: BookOpen, description: 'Знайдіть назви предметів і явищ та їхнє місце в дереві понять.' },
   v: { icon: Footprints, description: 'Порівняйте значення дії та знайдіть її видову пару.' },
   a: { icon: Palette, description: 'Знайдіть близькі й протилежні значення ознаки.' },
+  r: { icon: Compass, description: 'Дізнайтеся, як слова позначають час, місце чи спосіб дії.' },
 };
 
 function LeafExample() {
@@ -38,7 +39,8 @@ export default function Home({ release }) {
         <p className="lead">Знайдіть українське слово, порівняйте його значення й простежте зв’язки між поняттями.</p>
         <SearchBox hero />
         <div className="suggest"><span>Спробуйте</span>
-          {['лист', 'чай', ...(data?.pilots?.length ? ['писати', 'білий'] : ['сон', 'робота'])].map(q => <a key={q} href={browse({ q })}>{q}</a>)}
+          {['лист', 'чай', ...(data?.pilots?.length ? ['писати', 'білий'] : ['сон', 'робота']),
+            ...(data?.pilots?.some(p => p.pos === 'r') ? ['раніше'] : [])].map(q => <a key={q} href={browse({ q })}>{q}</a>)}
         </div>
       </section>
       <section className="home-collections" aria-labelledby="browse-heading">

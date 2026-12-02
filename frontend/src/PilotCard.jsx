@@ -6,6 +6,7 @@ const aspects = { imperfective: 'Недоконаний вид', perfective: 'Д
 const domains = {
   motion: 'Рух', speech: 'Мовлення й письмо', perception: 'Сприйняття', change_of_state: 'Зміна стану',
   colour: 'Колір', age: 'Вік', temperature: 'Температура',
+  time: 'Час', place: 'Місце', degree: 'Ступінь', manner: 'Спосіб дії', duration: 'Тривалість',
 };
 function relationGroup(edge) {
   if (edge.category === 'troponymy') return pilotRelations.troponymy[edge.type];
@@ -35,6 +36,7 @@ function PilotLinks({ node, context }) {
 
 function ReadingEvidence({ reading }) {
   const ref = reading.reference;
+  const adverb = reading.adverb;
   return <section className="detail-block">
     <h2>Словникові джерела{reading.grammar && <> · {reading.grammar.stressed_lemma}</>}</h2>
     <ul className="plain-list">{reading.evidence.map(e => <li key={e.source + e.line + e.selector}>
@@ -47,6 +49,19 @@ function ReadingEvidence({ reading }) {
     {reading.constructed_examples?.map(example => <figure className="pilot-example" key={example}>
       <blockquote>{example}</blockquote><figcaption>Створений приклад</figcaption>
     </figure>)}
+    {adverb?.derivation.length > 0 && <div><h3>Значення твірного прикметника у СУМ</h3>
+      <ul>{adverb.derivation.map(d => <li key={d.id + d.selector}><a href={d.url}>{d.lemma}</a> · {d.definition}</li>)}</ul>
+    </div>}
+    {adverb && <details className="fold"><summary>Як перевіряли це значення</summary>
+      {Object.entries(adverb.review_rationales).map(([role, rationale]) => {
+        const vote = adverb.relation_votes[role];
+        return <div className="review-item" key={role}>
+          <strong>{role === 'a' ? 'Перший перегляд' : 'Другий перегляд'}</strong><p>{rationale}</p>
+          {vote.target && <p>{pilotRelations[vote.type]} · <a href={concept(vote.target.concept_id)}>{vote.target.lemma}</a></p>}
+          <p>{vote.rationale}</p>
+        </div>;
+      })}
+    </details>}
     {ref && <div className="pilot-reference"><strong>Англійське значення для порівняння</strong>
       <p lang="en">{ref.lemmas.join(', ')} — {ref.definition}</p>
       <a href="https://github.com/omwn/omw-data/releases/tag/v1.4">PWN 3.1</a> · <code>{ref.id}</code> · <a href={'https://globalwordnet.github.io/cili/' + ref.ili}>ILI {ref.ili}</a>

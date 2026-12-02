@@ -22,7 +22,7 @@ INPUTS = {
 }
 OEWN_HASH = "cd8bd8990d5686eef37742adc2fb2b7a0eda5c1dbccafb5383d4a0c7e4ce5fae"
 OEWN_ADJ_HASH = "ad5a6e3cfee8b3d50c896e6bd9a6fd6882de8e11fc72bb02012ebe5e17f1d6e2"
-DICTIONARY_POS = {"n": "noun", "v": "verb", "a": "adj"}
+DICTIONARY_POS = {"n": "noun", "v": "verb", "a": "adj", "r": "adv"}
 
 
 def web_url(value):
