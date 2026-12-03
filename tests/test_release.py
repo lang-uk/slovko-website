@@ -72,7 +72,7 @@ class ReleaseTests(TestCase):
         xml = ET.fromstring(self.client.get("/sitemap.xml").content)
         locations = [e.text for e in xml.iter("{http://www.sitemaps.org/schemas/sitemap/0.9}loc")]
         concepts = {origin + "/concept/" + key for key in Synset.objects.values_list("id", flat=True)}
-        self.assertEqual(len(concepts), 6580)
+        self.assertEqual(len(concepts), 8080)
         self.assertEqual(len(locations), len(set(locations)))
         self.assertEqual(set(locations), concepts | {origin + path for path in ("/", "/about", "/browse", "/news/launch/")})
         feed = self.client.get("/feed.xml")
@@ -305,10 +305,10 @@ class ReleaseTests(TestCase):
 
     def test_pilot_search_coverage_and_stable_identifiers(self):
         meta = self.client.get(BASE + "/dataset").json()
-        self.assertEqual(self.lookup(limit=1)["total"], 6580)
-        expected = {"v": (1049, 1050, {"accepted": 336, "rejected": 28, "pending": 59}),
+        self.assertEqual(self.lookup(limit=1)["total"], 8080)
+        expected = {"v": (1549, 1550, {"accepted": 521, "rejected": 28, "pending": 112}),
                     "a": (1531, 1531, {"accepted": 436, "separate": 9, "pending": 124}),
-                    "r": (500, 500, {"accepted": 170, "pending": 69})}
+                    "r": (1500, 1500, {"accepted": 656, "pending": 271})}
         self.assertEqual({p["pos"]: (p["concepts"], p["senses"], p["decisions"]) for p in meta["pilots"]}, expected)
         for p in meta["pilots"]:
             hits = self.lookup(pos=p["pos"], limit=100)
@@ -323,7 +323,7 @@ class ReleaseTests(TestCase):
         self.assertEqual(self.lookup("i2223", pos="a")["items"][0]["id"], "ukadj-white-colour")
 
     def test_pilot_cards_preserve_readings_case_endpoints_and_directions(self):
-        for pos, expected_edges in (("v", 670), ("a", 872), ("r", 340)):
+        for pos, expected_edges in (("v", 1040), ("a", 872), ("r", 1312)):
             total = self.lookup(pos=pos, limit=1)["total"]
             ids = [h["id"] for offset in range(0, total, 100)
                    for h in self.lookup(pos=pos, offset=offset, limit=100)["items"]]
@@ -333,6 +333,10 @@ class ReleaseTests(TestCase):
             for card in cards.values():
                 self.assertEqual(card["root_path"], [])
                 self.assertTrue(all(r["evidence"] for r in card["readings"]))
+                if pos == "r":
+                    reading, = card["readings"]
+                    self.assertEqual(set(reading["adverb"]["review_rationales"]), {"a", "b"})
+                    self.assertEqual(set(reading["adverb"]["relation_votes"]), {"a", "b"})
                 accepted = {c["id"] for c in card["decisions"] if c["status"] == "accepted"}
                 for e in card["relations"]:
                     self.assertIn(e["case_id"], accepted)
@@ -421,7 +425,7 @@ class ReleaseTests(TestCase):
         self.assertEqual(edge["type"], "hypernym")
 
     def test_read_only_api_paging_errors_and_openapi(self):
-        self.assertEqual(self.lookup(offset=6580)["items"], [])
+        self.assertEqual(self.lookup(offset=8080)["items"], [])
         for params in [{"limit": 0}, {"limit": 101}, {"offset": -1}, {"filter": "unknown"}, {"pos": "other"}, {"q": "a" * 201}]:
             self.assertEqual(self.client.get(BASE + "/synsets", params).status_code, 422)
         self.assertEqual(self.client.get(BASE + "/synsets/unknown").status_code, 404)
@@ -449,7 +453,7 @@ class ReleaseTests(TestCase):
              patch.object(Release.objects, "create", side_effect=RuntimeError("interrupted")):
             with self.assertRaisesRegex(RuntimeError, "interrupted"):
                 import_release(EXPORTS)
-        self.assertEqual(Synset.objects.count(), 6580)
+        self.assertEqual(Synset.objects.count(), 8080)
         self.assertEqual(self.detail(ROOT)["label"], "сутність")
         self.assertEqual(Release.objects.get().metadata, before)
 

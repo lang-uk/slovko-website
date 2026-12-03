@@ -8,9 +8,9 @@ from .search import index_fields
 from .sources import check_file, read_json
 
 EXPORTS = {
-    "v": ("verb_expansion_20261202", "f59b0845beeb4a3dfa67ba81480e5656c799677a5c1f9839dd74151094c3065a"),
+    "v": ("verb_expansion_20261203", "64e591752c93ba118cb2d18e094e27def4f94ff0276f34749422f1c727259315"),
     "a": ("adj_expansion_20261203", "bc53dfdce97e41a0699822a0ec6eb7a0588e42f081ce53babed4321a2f496654"),
-    "r": ("adv_expansion_20261202", "a5a9c92303bcadae524463f402fe8350f824e2e6295df0622b00aede9fc088b9"),
+    "r": ("adv_expansion_20261203", "d6cc7ae9ebde7ba1c77d7909aec86fdaff2b76b9d77025f2fb9b91347ca6b04a"),
 }
 
 
@@ -20,7 +20,10 @@ def read_inputs(root, pos):
     manifest = read_json(exports / "manifest.json", manifest_digest)
     files = {}
     if pos == "r":
-        inputs = {name: manifest["files"][name] for name in ("graph.jsonl", "evidence.jsonl", "accepted.jsonl")}
+        names = ["graph.jsonl", "evidence.jsonl", "accepted.jsonl"]
+        if manifest.get("baseline_concepts"):
+            names.append("baseline/accepted.jsonl")
+        inputs = {name: manifest["files"][name] for name in names}
     else:
         inputs = manifest["website_inputs"]
     for name, digest in inputs.items():
@@ -168,8 +171,11 @@ def adverb_graph(files):
     cards, ends = lexical_cards(files)
     evidence = {row["id"]: row for row in files["evidence.jsonl"]}
     by_sense = {end["sense_id"]: key for key, end in ends.items()}
+    accepted = [*files.get("baseline/accepted.jsonl", []), *files["accepted.jsonl"]]
+    if len(accepted) != len(ends) or {row["id"] for row in accepted} != ends.keys():
+        raise ValueError("Expected exactly one accepted review per adverb reading")
     cases = {}
-    for row in files["accepted.jsonl"]:
+    for row in accepted:
         key = row["id"]
         source = evidence[key]
         local = ends[key]
