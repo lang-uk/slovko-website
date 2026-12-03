@@ -75,6 +75,14 @@
 {% if data.decisions %}
   <details class="fold"><summary>Перевірені пари</summary><ul>
     {% for pair in data.decisions %}<li>{{ pair.status|pair_outcome }} · <a href="{% url 'concept' pair.left.concept_id %}">{{ pair.left.lemma }}</a> / <a href="{% url 'concept' pair.right.concept_id %}">{{ pair.right.lemma }}</a>
+      {% with review=pair.verb_review %}{% if review %}<details><summary>Як перевіряли «{{ review.left.lemma }}» і «{{ review.right.lemma }}»</summary>
+        <strong>Перший перегляд</strong><p>{{ review.review_a.rationale }}</p><p>{{ review.review_a.diagnostic }}</p>
+        <strong>Другий перегляд</strong><p>{{ review.review_b.rationale }}</p><p>{{ review.review_b.diagnostic }}</p>
+        {% with aspect=review.aspect_check %}{% if aspect %}<strong>Додаткова перевірка видової пари</strong><p>{{ aspect.aspect_pair_rationale }}</p>
+          <p>«{{ review.left.lemma }}» → «{{ review.right.lemma }}» · {{ aspect.left_rationale }}</p>{% if aspect.left_counterexample %}<blockquote>{{ aspect.left_counterexample }}</blockquote>{% endif %}
+          <p>«{{ review.right.lemma }}» → «{{ review.left.lemma }}» · {{ aspect.right_rationale }}</p>{% if aspect.right_counterexample %}<blockquote>{{ aspect.right_counterexample }}</blockquote>{% endif %}
+        {% endif %}{% endwith %}
+      </details>{% endif %}{% endwith %}
       {% if pair.evidence %}<ul>{% for item in pair.evidence %}<li>{% if item.url %}<a href="{{ item.url }}">{{ item.source|source_name }}</a>{% else %}{{ item.source|source_name }}{% endif %} · {{ item.selector }}</li>{% endfor %}</ul>{% endif %}
     </li>{% endfor %}
   </ul></details>

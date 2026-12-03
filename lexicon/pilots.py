@@ -8,8 +8,8 @@ from .search import index_fields
 from .sources import check_file, read_json
 
 EXPORTS = {
-    "v": ("verb_expansion_20261127", "a9f8538f74d042e6d0798fdc11adfda00b774b86fa813472b6a7b60e758e6400"),
-    "a": ("adj_expansion_20261127", "37d6bef88f43fb5427d6cee74ee8b6e751f9690d39cf449722985ab60c98111e"),
+    "v": ("verb_expansion_20261202", "f59b0845beeb4a3dfa67ba81480e5656c799677a5c1f9839dd74151094c3065a"),
+    "a": ("adj_expansion_20261203", "bc53dfdce97e41a0699822a0ec6eb7a0588e42f081ce53babed4321a2f496654"),
     "r": ("adv_expansion_20261202", "a5a9c92303bcadae524463f402fe8350f824e2e6295df0622b00aede9fc088b9"),
 }
 
@@ -89,6 +89,12 @@ def verb_graph(files):
             "review_note": row["review_b"]["rationale"], "resolution": row["resolution"],
             "evidence": supplementary[case_id],
         }
+        if "left" in row:
+            # The reviewers' left/right order can differ from the accepted edge direction.
+            cases[case_id]["verb_review"] = {
+                "left": by_evidence[row["left"]], "right": by_evidence[row["right"]],
+                "review_a": row["review_a"], "review_b": row["review_b"], "aspect_check": row.get("aspect_check"),
+            }
 
     edges = defaultdict(list)
     for row in files["graph.jsonl"]:

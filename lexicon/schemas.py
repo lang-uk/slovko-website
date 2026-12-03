@@ -394,6 +394,31 @@ class PilotRelation(Schema):
     other: PilotEndpoint
 
 
+class VerbPairVote(Schema):
+    outcome: str
+    rationale: str
+    diagnostic: str = Field(description="Перевірка зв’язку на конкретному вживанні.")
+
+
+class VerbAspectCheck(Schema):
+    strict_aspect_pair: bool
+    aspect_pair_rationale: str
+    left_entails_right: bool
+    left_rationale: str
+    left_counterexample: str
+    right_entails_left: bool
+    right_rationale: str
+    right_counterexample: str
+
+
+class VerbPairReview(Schema):
+    left: PilotEndpoint
+    right: PilotEndpoint
+    review_a: VerbPairVote
+    review_b: VerbPairVote
+    aspect_check: VerbAspectCheck | None = Field(None, description="Додаткова перевірка видової пари для значень протилежного виду.")
+
+
 class PilotDecision(Schema):
     id: str
     status: Literal["accepted", "rejected", "pending", "separate"]
@@ -406,6 +431,7 @@ class PilotDecision(Schema):
     domain: str | None = None
     review_note: str | None = Field(None, description="Україномовний коментар другого рецензента дієслівної пари.")
     resolution: str | None = Field(None, description="Остаточне рішення щодо дієслівної пари мовою джерела.")
+    verb_review: VerbPairReview | None = Field(None, description="Дві незалежні рецензії пари дієслів. Значення left і right подано в порядку, в якому їх оцінювали рецензенти.")
     evidence: list[CaseCitation] = Field(default_factory=list)
 
 

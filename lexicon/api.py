@@ -16,7 +16,7 @@ class UkrainianJSON(JSONRenderer):
 
 
 api = NinjaAPI(
-    title="Словко · API", version="1.2.0", renderer=UkrainianJSON(),
+    title="Словко · API", version="1.3.0", renderer=UkrainianJSON(),
     docs=Swagger(settings={"validatorUrl": None}),
     description=(
         "Український ворднет з іменниками, дієсловами, прикметниками й прислівниками. API для читання, без ключа. "
@@ -88,7 +88,9 @@ def synset(request, concept_id: str = Path(..., description="Сталий ID, н
     """Повертає слова, усі визначення, приклади з походженням, обидва напрями зв’язків,
     словникові джерела, відповідники й застереження до окремих тверджень.
     Поле pos визначає форму відповіді. Пілотні картки містять readings зі словниковими прив’язками,
-    relations із прийнятими зв’язками та decisions з результатами перевірки пар."""
+    relations із прийнятими зв’язками та decisions з результатами перевірки пар.
+    У грудневому перегляді дієслів поле decisions[].verb_review містить обидві рецензії
+    та додаткову перевірку видової пари, якщо її проводили."""
     row = get_record(concept_id)
     if isinstance(row, Status):
         return row

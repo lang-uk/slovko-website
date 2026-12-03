@@ -71,6 +71,22 @@ function ReadingEvidence({ reading }) {
   </section>;
 }
 
+function VerbReview({ review }) {
+  const aspect = review.aspect_check;
+  return <details><summary>Як перевіряли «{review.left.lemma}» і «{review.right.lemma}»</summary>
+    {[review.review_a, review.review_b].map((vote, index) => <div key={index}>
+      <strong>{index === 0 ? 'Перший перегляд' : 'Другий перегляд'}</strong>
+      <p>{vote.rationale}</p><p>{vote.diagnostic}</p>
+    </div>)}
+    {aspect && <div><strong>Додаткова перевірка видової пари</strong><p>{aspect.aspect_pair_rationale}</p>
+      <p>«{review.left.lemma}» → «{review.right.lemma}» · {aspect.left_rationale}</p>
+      {aspect.left_counterexample && <blockquote>{aspect.left_counterexample}</blockquote>}
+      <p>«{review.right.lemma}» → «{review.left.lemma}» · {aspect.right_rationale}</p>
+      {aspect.right_counterexample && <blockquote>{aspect.right_counterexample}</blockquote>}
+    </div>}
+  </details>;
+}
+
 function PairDecisions({ cases, context }) {
   return <details className="fold"><summary><span>Перевірені пари <small>{cases.length}</small></span>
     <ChevronDown size={17} aria-hidden="true" /></summary>
@@ -79,7 +95,8 @@ function PairDecisions({ cases, context }) {
       <p><a href={concept(c.left.concept_id, context)}>{c.left.lemma}</a> / <a href={concept(c.right.concept_id, context)}>{c.right.lemma}</a></p>
       {c.reason && <p>{c.reason}</p>}
       {c.probe && <p><small>Приклад для перевірки пари</small><br />{c.probe}</p>}
-      {c.review_note && <p><small>Коментар другого рецензента</small><br />{c.review_note}</p>}
+      {c.verb_review ? <VerbReview review={c.verb_review} /> :
+        c.review_note && <p><small>Коментар другого рецензента</small><br />{c.review_note}</p>}
       {c.evidence?.length > 0 && <ul>{c.evidence.map(e => <li key={e.source + e.line + e.selector + e.role}>
         {e.url ? <a href={e.url}>{sourceNames[e.source] || e.source}</a> : sourceNames[e.source] || e.source}
         {' · '}<code>{e.selector}</code></li>)}</ul>}

@@ -12,7 +12,7 @@ test('the home page gives each part of speech a primary link in HTML and React',
     ])), raw);
   for (const cards of versions) {
     expect(cards).toEqual([['Іменники', '3 500 понять', '/browse?pos=n'],
-      ['Дієслова', '549 понять', '/browse?pos=v'], ['Прикметники', '531 поняття', '/browse?pos=a'],
+      ['Дієслова', '1 049 понять', '/browse?pos=v'], ['Прикметники', '1 531 поняття', '/browse?pos=a'],
       ['Прислівники', '500 понять', '/browse?pos=r']]);
   }
   if (isMobile) {
@@ -77,7 +77,10 @@ test('source links and relation targets survive loading the interactive card', a
 });
 
 test('read an attributed example and follow adjective, verb and adverb relations', async ({ page, request }) => {
-  for (const [id, target] of [['ukadj-ax0001', 'ukadj-ax0492'], ['ukv40-ss-vx0023', 'ukv40-ss-v11'], ['ukadv-ss-av0003', 'ukadv-ss-av0027']]) {
+  for (const [id, target] of [
+    ['ukadj-ax0001', 'ukadj-ax0492'], ['ukv40-ss-vx0023', 'ukv40-ss-v11'], ['ukadv-ss-av0003', 'ukadv-ss-av0027'],
+    ['ukadj-ax2652', 'ukadj-ax0505'], ['ukv40-ss-vx2679', 'ukv40-ss-vx0687'],
+  ]) {
     const card = await (await request.get('/api/v1/synsets/' + id)).json();
     const quote = card.readings[0].evidence[0];
     const response = await page.goto('/concept/' + id);
@@ -92,6 +95,25 @@ test('read an attributed example and follow adjective, verb and adverb relations
     }
     await page.getByRole('complementary').locator('a[href="/concept/' + target + '"]').click();
     await expect(page).toHaveURL(new RegExp('/concept/' + target + '$'));
+  }
+});
+
+test('read both diagnostics for a reviewed verb pair in their original order', async ({ page, request }) => {
+  const id = 'ukv40-ss-vx1011';
+  const card = await (await request.get('/api/v1/synsets/' + id)).json();
+  const review = card.decisions.find(c => c.id === 'vr26-vx0022-vx1011').verb_review;
+  const response = await page.goto('/concept/' + id);
+  const raw = await response.text();
+  await page.getByRole('button', { name: 'Копіювати посилання' }).waitFor();
+  await page.locator('summary').filter({ hasText: 'Перевірені пари' }).click();
+  const title = 'Як перевіряли «брати» і «охопити»';
+  const summary = page.getByText(title, { exact: true });
+  await summary.click();
+  const panel = summary.locator('..');
+  for (const text of [review.review_a.diagnostic, review.review_b.diagnostic, review.aspect_check.right_counterexample]) {
+    await expect(panel.getByText(text, { exact: true })).toBeVisible();
+    expect(await page.evaluate(([html, value]) => new DOMParser().parseFromString(html, 'text/html')
+      .querySelector('main').textContent.includes(value), [raw, text])).toBe(true);
   }
 });
 
