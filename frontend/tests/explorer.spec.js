@@ -167,8 +167,8 @@ test('find verbs in shared search, follow aspect and manner, and retain the sear
 
 test('distinguish adjective readings, follow a contrast, and keep a held pair out of the graph', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('link', { name: /Прикметники.*1\s531 поняття/ }).click();
-  await expect(page.getByRole('status')).toHaveText('1 531 поняття');
+  await page.getByRole('region', { name: 'Дослідні добірки' }).getByRole('link', { name: /^Прикметники/ }).click();
+  await expect(page.getByRole('status')).toHaveText('2 031 поняття');
   await page.getByRole('textbox').fill('білий');
   await page.getByRole('textbox').press('Enter');
   const white = page.getByRole('region', { name: '«білий» · 3 значення' });

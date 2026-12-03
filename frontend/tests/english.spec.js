@@ -6,7 +6,7 @@ test('search in English, follow a broader sense, and switch the current entry ba
   await expect(page).toHaveURL(/\/en\/$/);
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Dictionary of meanings');
-  await expect(page.getByRole('link', { name: /Adverbs.*1,500 concepts/ })).toHaveAttribute('href', '/en/browse?pos=r');
+  await expect(page.getByRole('link', { name: /Adverbs.*2,000 concepts/ })).toHaveAttribute('href', '/en/browse?pos=r');
   await page.getByRole('textbox', { name: 'Ukrainian word, description, or concept ID' }).fill('лист');
   await page.getByRole('button', { name: 'Search', exact: true }).click();
   const match = page.getByRole('region', { name: '«лист» · 2 senses' });

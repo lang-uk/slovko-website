@@ -28,8 +28,8 @@ test('the home page gives each part of speech a primary link in HTML and React',
     ])), raw);
   for (const cards of versions) {
     expect(cards).toEqual([['Іменники', '3 500 понять', '/browse?pos=n'],
-      ['Дієслова', '1 549 понять', '/browse?pos=v'], ['Прикметники', '1 531 поняття', '/browse?pos=a'],
-      ['Прислівники', '1 500 понять', '/browse?pos=r']]);
+      ['Дієслова', '2 049 понять', '/browse?pos=v'], ['Прикметники', '2 031 поняття', '/browse?pos=a'],
+      ['Прислівники', '2 000 понять', '/browse?pos=r']]);
   }
   if (isMobile) {
     const lastCollection = await page.locator('.entry-card').last().boundingBox();
@@ -37,7 +37,7 @@ test('the home page gives each part of speech a primary link in HTML and React',
     expect(lastCollection.y + lastCollection.height).toBeLessThan(example.y);
   }
   await page.getByRole('region', { name: 'Дослідні добірки' }).getByRole('link', { name: /Прислівники/ }).click();
-  await expect(page.getByRole('status')).toHaveText('1 500 понять');
+  await expect(page.getByRole('status')).toHaveText('2 000 понять');
   await page.getByRole('textbox').fill('раніше');
   await page.getByRole('button', { name: 'Знайти' }).click();
   await expect(page.getByRole('region', { name: '«раніше» · 4 значення' }).getByRole('link')).toHaveCount(4);
@@ -97,6 +97,7 @@ test('read an attributed example and follow adjective, verb and adverb relations
     ['ukadj-ax0001', 'ukadj-ax0492'], ['ukv40-ss-vx0023', 'ukv40-ss-v11'], ['ukadv-ss-av0003', 'ukadv-ss-av0027'],
     ['ukadj-ax2652', 'ukadj-ax0505'], ['ukv40-ss-vx2679', 'ukv40-ss-vx0687'],
     ['ukv40-ss-vx3233', 'ukv40-ss-v05'], ['ukadv-ss-av2154', 'ukadv-ss-av0109'],
+    ['ukv40-ss-vx5708', 'ukv40-ss-vx2294'], ['ukadj-ax2782', 'ukadj-ax0681'], ['ukadv-ss-av2654', 'ukadv-ss-av0345'],
   ]) {
     const card = await (await request.get('/api/v1/synsets/' + id)).json();
     const quote = card.readings[0].evidence[0];

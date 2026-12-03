@@ -8,9 +8,9 @@ from .search import index_fields
 from .sources import check_file, read_json
 
 EXPORTS = {
-    "v": ("verb_expansion_20261203", "64e591752c93ba118cb2d18e094e27def4f94ff0276f34749422f1c727259315"),
-    "a": ("adj_expansion_20261203", "bc53dfdce97e41a0699822a0ec6eb7a0588e42f081ce53babed4321a2f496654"),
-    "r": ("adv_expansion_20261203", "d6cc7ae9ebde7ba1c77d7909aec86fdaff2b76b9d77025f2fb9b91347ca6b04a"),
+    "v": ("verb2049_20261203", "333145f42d210a8b77eb1f924a1478a43b04472c3a9f830b7aaed1170c35ca5d"),
+    "a": ("adj2031_20261203", "38fc9be93f8d6b454da4428b88cc47ec39c20c5730715285884bb59e8c49d50b"),
+    "r": ("adv2000_20261203", "674f9c83f1a98fe66f4cc2bec4534beb0a34080aca270ca712035ee738f01ce3"),
 }
 
 
@@ -20,9 +20,10 @@ def read_inputs(root, pos):
     manifest = read_json(exports / "manifest.json", manifest_digest)
     files = {}
     if pos == "r":
-        names = ["graph.jsonl", "evidence.jsonl", "accepted.jsonl"]
-        if manifest.get("baseline_concepts"):
-            names.append("baseline/accepted.jsonl")
+        review_files = ["accepted.jsonl"]
+        while (parent := "baseline/" + review_files[-1]) in manifest["files"]:
+            review_files.append(parent)
+        names = ["graph.jsonl", "evidence.jsonl", *review_files]
         inputs = {name: manifest["files"][name] for name in names}
     else:
         inputs = manifest["website_inputs"]
@@ -30,6 +31,9 @@ def read_inputs(root, pos):
         path = check_file(exports / name, digest)
         with path.open(encoding="utf-8") as stream:
             files[name] = [json.loads(line) for line in stream] if name.endswith(".jsonl") else json.load(stream)
+    if pos == "r":
+        # Earlier reviews establish the left/right order of an existing pair.
+        files["accepted.jsonl"] = [row for name in reversed(review_files) for row in files[name]]
     return files, manifest, {"manifest.json": manifest_digest, **inputs}
 
 
@@ -171,7 +175,7 @@ def adverb_graph(files):
     cards, ends = lexical_cards(files)
     evidence = {row["id"]: row for row in files["evidence.jsonl"]}
     by_sense = {end["sense_id"]: key for key, end in ends.items()}
-    accepted = [*files.get("baseline/accepted.jsonl", []), *files["accepted.jsonl"]]
+    accepted = files["accepted.jsonl"]
     if len(accepted) != len(ends) or {row["id"] for row in accepted} != ends.keys():
         raise ValueError("Expected exactly one accepted review per adverb reading")
     cases = {}
