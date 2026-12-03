@@ -18,7 +18,11 @@
   {% for href in assets.styles %}<link rel="stylesheet" href="{{ href }}">{% endfor %}
   {% if view != 'launch' %}{% for src in assets.modules %}<script type="module" crossorigin src="{{ src }}"></script>{% endfor %}{% endif %}
 </head>
-<body><div id="root">
+<body>
+<div class="memorial" lang="en" data-nosnippet>
+  <p class="wrap">In memory of <strong>Daryna Nedozym</strong> and her daughter <strong>Ruslana</strong>, who were killed by russia on <time datetime="2026-09-02">2 September 2026</time>.</p>
+</div>
+<div id="root">
   <a class="skip" href="#main">До вмісту</a>
   <header class="site-header"><div class="wrap header-inner">
     <div class="brand-group"><a class="brand" href="/"><img src="/favicon.svg" width="34" height="34" alt=""><strong>Словко</strong></a><span class="brand-description">Український WordNet</span></div>

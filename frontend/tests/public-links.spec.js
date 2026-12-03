@@ -1,5 +1,21 @@
 import { test, expect } from '@playwright/test';
 
+test('the memorial dedication is visible on the explorer and the launch page', async ({ page }) => {
+  const dedication = 'In memory of Daryna Nedozym and her daughter Ruslana, who were killed by russia on 2 September 2026.';
+  for (const path of ['/', '/concept/ukwn-04195686-n', '/news/launch/']) {
+    const response = await page.goto(path);
+    const initial = await page.evaluate(html => new DOMParser().parseFromString(html, 'text/html')
+      .querySelector('.memorial p')?.textContent, await response.text());
+    expect(initial).toBe(dedication);
+    if (path !== '/news/launch/') await page.locator('.site-header .api-link').waitFor();
+    const banner = page.locator('.memorial');
+    await expect(banner).toHaveText(dedication);
+    await expect(banner).toHaveAttribute('lang', 'en');
+    await expect(banner.locator('time')).toHaveAttribute('datetime', '2026-09-02');
+    await expect(banner).toBeInViewport();
+  }
+});
+
 test('the home page gives each part of speech a primary link in HTML and React', async ({ page, isMobile }) => {
   const response = await page.goto('/');
   const raw = await response.text();
