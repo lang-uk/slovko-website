@@ -6,6 +6,6 @@ export default defineConfig({
   build: { manifest: true },
   server: {
     host: '127.0.0.1',
-    proxy: Object.fromEntries(['/api', '/static', '/news', '/feed.xml', '/sitemap.xml', '/robots.txt'].map(path => [path, 'http://127.0.0.1:8765'])),
+    proxy: Object.fromEntries(['/api', '/en/api', '/static', '/news', '/en/news', '/feed.xml', '/en/feed.xml', '/sitemap.xml', '/en/sitemap.xml', '/robots.txt'].map(path => [path, 'http://127.0.0.1:8765'])),
   },
 });

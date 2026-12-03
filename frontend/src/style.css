@@ -298,3 +298,17 @@ footer { border-top: 1px solid var(--line); }
   .filter-bar { gap: .4rem; }
   .filter-field + .filter-field { margin-inline-start: 0; }
 }
+
+.site-header nav .language-switch { border-inline-start: 1px solid var(--line); padding-inline-start: .85rem; }
+.language-code { display: none; }
+@media (max-width: 46rem) {
+  .language-name { display: none; }
+  .language-code { display: inline; }
+  .site-header nav .language-switch { padding-inline-start: .55rem; }
+}
+@media (max-width: 24rem) {
+  .header-inner { flex-direction: column; align-items: stretch; gap: .5rem; padding-block: .65rem; }
+  .site-header nav { gap: .75rem; }
+  .site-header nav a { white-space: nowrap; }
+  .site-header nav .language-switch { margin-inline-start: auto; }
+}

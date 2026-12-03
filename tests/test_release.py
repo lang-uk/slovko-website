@@ -86,6 +86,57 @@ class ReleaseTests(TestCase):
         self.assertContains(launch, "Словко відкриває український WordNet")
 
     @override_settings(PUBLIC_EDITION=True)
+    def test_languages_share_concepts_and_keep_distinct_page_urls(self):
+        origin = "https://wordnet.lang.org.ua"
+        path = "/concept/ukwn-04195686-n"
+        for prefix, lang, other, home, other_home in [
+            ("", "uk", "en", "Словко", "/en"), ("/en", "en", "uk", "Slovko", ""),
+        ]:
+            response = self.client.get(prefix + path, {"pos": "n", "q": "лист"}, HTTP_ACCEPT_LANGUAGE=other)
+            self.assertEqual(response.headers["Content-Language"], lang)
+            self.assertContains(response, f'<html lang="{lang}">')
+            self.assertContains(response, f'rel="canonical" href="{origin}{prefix}{path}"')
+            self.assertContains(response, f'hreflang="{other}" href="{origin}{other_home}{path}"')
+            self.assertContains(response, f'href="{other_home}{path}?pos=n&amp;q=%D0%BB%D0%B8%D1%81%D1%82"')
+            graph = response.context["json_ld"]
+            webpage, crumbs, term = json.loads(graph)["@graph"]
+            self.assertEqual((webpage["inLanguage"], webpage["url"]), (lang, origin + prefix + path))
+            self.assertEqual(crumbs["itemListElement"][0]["name"], home)
+            self.assertEqual(term["@id"], origin + path + "#term")
+            self.assertIn("Плоский виріб", term["description"])
+            self.assertContains(response, "Daryna Nedozym", count=1)
+        missing = self.client.get("/en/concept/no-such-concept")
+        self.assertContains(missing, "Concept not found", status_code=404)
+        self.assertEqual(missing.headers["X-Robots-Tag"], "noindex, follow")
+        self.assertContains(self.client.get("/en/browse?q=word&offset=-1"), "Check your search parameters", status_code=400)
+
+    @override_settings(PUBLIC_EDITION=True)
+    def test_discovery_and_api_documentation_in_english(self):
+        origin = "https://wordnet.lang.org.ua"
+        self.assertContains(self.client.get("/robots.txt"), "Sitemap: " + origin + "/en/sitemap.xml")
+        loc = "{http://www.sitemaps.org/schemas/sitemap/0.9}loc"
+        english = {e.text for e in ET.fromstring(self.client.get("/en/sitemap.xml").content).iter(loc)}
+        ukrainian = {e.text for e in ET.fromstring(self.client.get("/sitemap.xml").content).iter(loc)}
+        self.assertEqual(english, {url.replace(origin, origin + "/en", 1) for url in ukrainian})
+        feed = ET.fromstring(self.client.get("/en/feed.xml").content)
+        self.assertEqual(feed.get("{http://www.w3.org/XML/1998/namespace}lang"), "en")
+        self.assertEqual(feed.find("{*}entry/{*}link").get("href"), origin + "/en/news/launch/")
+        docs = self.client.get("/en/api/v1/docs")
+        self.assertContains(docs, "/en/api/v1/openapi.json")
+        self.assertContains(docs, "/static/ninja/swagger-ui-bundle.js")
+        en = self.client.get("/en/api/v1/openapi.json").json()
+        uk = self.client.get(BASE + "/openapi.json").json()
+        self.assertEqual(en["info"]["title"], "Slovko API")
+        self.assertEqual(uk["info"]["title"], "Словко · API")
+        self.assertEqual(en["paths"].keys(), uk["paths"].keys())
+        self.assertEqual(en["components"]["schemas"].keys(), uk["components"]["schemas"].keys())
+        for path, routes in uk["paths"].items():
+            self.assertEqual(en["paths"][path]["get"]["operationId"], routes["get"]["operationId"])
+            self.assertNotEqual(en["paths"][path]["get"]["summary"], routes["get"]["summary"])
+            self.assertEqual(en["paths"][path]["get"]["responses"], routes["get"]["responses"])
+        self.assertEqual(en["components"]["schemas"]["PartOfSpeech"]["enum"], uk["components"]["schemas"]["PartOfSpeech"]["enum"])
+
+    @override_settings(PUBLIC_EDITION=True)
     def test_concepts_and_search_are_readable_without_scripts(self):
         response = self.client.get("/concept/ukwn-04195686-n", {"q": "лист"})
         self.assertContains(response, 'rel="canonical" href="https://wordnet.lang.org.ua/concept/ukwn-04195686-n"')

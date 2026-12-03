@@ -7,10 +7,12 @@ from django.http import HttpResponse
 from django.shortcuts import render
 from django.urls import reverse
 from django.utils.text import Truncator
+from django.utils.translation import get_language, override
 
 from .citations import archived_datasets_for, publications_for
 from .entrypoints import frontend_assets
 from .graph import HIERARCHY
+from .i18n import text
 from .models import Release, Synset
 from .resources import PWN_RELEASE
 from .search import Filter, PartOfSpeech, search
@@ -29,9 +31,17 @@ PARTS = {"n": "Іменник", **labels["pilotParts"]}
 
 
 def page(request, view, title, description="", *, status=200, **context):
+    language = get_language()
+    prefix = "/en" if language == "en" else ""
+    path = "/" if view == "home" else request.path.removeprefix(prefix)
+    other = path if prefix else "/en" + path
+    query = request.GET.urlencode()
     response = render(request, "lexicon/public.html", {
-        "view": view, "title": title, "description": description, "assets": frontend_assets(),
-        "canonical": ORIGIN + request.path, **context,
+        "view": view, "title": title if view == "concept" else text(title),
+        "description": description if view == "concept" else text(description), "assets": frontend_assets(),
+        "language": language, "prefix": prefix, "canonical": ORIGIN + prefix + path,
+        "uk_url": ORIGIN + path, "en_url": ORIGIN + "/en" + path,
+        "switch_url": other + ("?" + query if query else ""), **context,
     }, status=status)
     if status != 200 or not settings.PUBLIC_EDITION or (view == "browse" and request.GET):
         response.headers["X-Robots-Tag"] = "noindex, follow"
@@ -50,7 +60,7 @@ def home(request):
         collections = [(pos, part_name(pos), count) for pos, count in counts.items()]
     return page(request, "home", "Український WordNet — словник значень",
                 "Шукайте іменники, дієслова, прикметники й прислівники та досліджуйте зв’язки між поняттями.",
-                release=release, collections=collections, canonical=ORIGIN + "/")
+                release=release, collections=collections)
 
 
 @transaction.atomic
@@ -63,9 +73,9 @@ def concept(request, concept_id):
         return page(request, "error", "Поняття не знайдено", status=404)
 
     data = row.record.payload
-    heading = row.label if row.label_kind == "lemma" else "Поняття за описом"
+    heading = row.label if row.label_kind == "lemma" else text("Поняття за описом")
     title = heading + " — " + Truncator(row.definition).chars(80)
-    trail = [("Словко", reverse("home")), ("Покажчик понять", reverse("browse")),
+    trail = [(text("Словко"), reverse("home")), (text("Покажчик понять"), reverse("browse")),
              (heading, reverse("concept", args=[row.pk]))]
     near, related = [], []
     if row.pos == "n":
@@ -75,9 +85,9 @@ def concept(request, concept_id):
             elif edge["type"] not in HIERARCHY:
                 related.append(edge)
     citations = Release.dataset_citations()
-    return page(request, "concept", title, row.definition, row=row, part=PARTS[row.pos], data=data, heading=heading,
+    return page(request, "concept", title, row.definition, row=row, part=text(PARTS[row.pos]), data=data, heading=heading,
                 trail=trail, dataset_citations=citations, json_ld=concept_json_ld(row, trail, ORIGIN, citations),
-                noun_groups=[("Близькі за значенням слова", near), ("Пов’язані поняття", related)],
+                noun_groups=[(text("Близькі за значенням слова"), near), (text("Пов’язані поняття"), related)],
                 pwn_release=PWN_RELEASE)
 
 
@@ -125,7 +135,9 @@ def launch(request):
 def robots(request):
     if not settings.PUBLIC_EDITION:
         return HttpResponse("User-agent: *\nDisallow: /\n", content_type="text/plain; charset=utf-8")
-    return render(request, "lexicon/robots.txt", {"sitemap": ORIGIN + reverse("sitemap")},
+    with override("en"):
+        english_sitemap = ORIGIN + reverse("sitemap")
+    return render(request, "lexicon/robots.txt", {"sitemap": ORIGIN + reverse("sitemap"), "english_sitemap": english_sitemap},
                   content_type="text/plain; charset=utf-8")
 
 
@@ -151,17 +163,17 @@ def sitemap(request):
 def feed(request):
     url = ORIGIN + reverse("feed")
     article = ORIGIN + reverse("launch")
-    root = ET.Element("feed", {"xmlns": "http://www.w3.org/2005/Atom", "xml:lang": "uk"})
+    root = ET.Element("feed", {"xmlns": "http://www.w3.org/2005/Atom", "xml:lang": get_language()})
     ET.SubElement(root, "id").text = url
-    ET.SubElement(root, "title").text = "Новини Словка"
+    ET.SubElement(root, "title").text = text("Новини Словка")
     ET.SubElement(root, "updated").text = LAUNCH_DATE
-    ET.SubElement(root, "link", rel="alternate", href=ORIGIN + "/")
+    ET.SubElement(root, "link", rel="alternate", href=ORIGIN + reverse("home"))
     ET.SubElement(root, "link", rel="self", href=url)
     ET.SubElement(root, "link", rel="hub", href=HUB)
-    ET.SubElement(ET.SubElement(root, "author"), "name").text = "Словко"
+    ET.SubElement(ET.SubElement(root, "author"), "name").text = text("Словко")
     entry = ET.SubElement(root, "entry")
-    for tag, value in (("id", article), ("title", LAUNCH_TITLE), ("published", LAUNCH_DATE),
-                       ("updated", LAUNCH_DATE), ("summary", LAUNCH_SUMMARY)):
+    for tag, value in (("id", article), ("title", text(LAUNCH_TITLE)), ("published", LAUNCH_DATE),
+                       ("updated", LAUNCH_DATE), ("summary", text(LAUNCH_SUMMARY))):
         ET.SubElement(entry, tag).text = value
     ET.SubElement(entry, "link", rel="alternate", href=article)
     response = xml_response(root, "application/atom+xml; charset=utf-8")

@@ -1,24 +1,28 @@
+import { t, language, locale, localizeLabels, pageUrl, unprefixed } from './i18n';
 import { useEffect, useId, useState } from 'react';
 import { AlertCircle, Search, X } from 'lucide-react';
-import labels from '../../lexicon/labels.json';
+import ukrainianLabels from '../../lexicon/labels.json';
 
+const labels = localizeLabels(ukrainianLabels);
 export const ROOT_API = '/api/v1';
 export const { partsOfSpeech, pilotParts } = labels;
 export const filters = {
-  all: 'Усі поняття',
-  members: 'З українськими словами',
-  empty: 'Без дібраного слова',
-  connected: 'Зі шляхом до кореня',
-  disconnected: 'Без шляху до кореня',
-  held: 'Із застереженнями аудиту',
-  review: 'Потребують перевірки',
+  all: t('Усі поняття'),
+  members: t('З українськими словами'),
+  empty: t('Без дібраного слова'),
+  connected: t('Зі шляхом до кореня'),
+  disconnected: t('Без шляху до кореня'),
+  held: t('Із застереженнями аудиту'),
+  review: t('Потребують перевірки'),
 };
-export const format = n => new Intl.NumberFormat('uk-UA', { useGrouping: 'always' }).format(n);
+const numberFormat = new Intl.NumberFormat(locale, { useGrouping: 'always' });
+const pluralRules = new Intl.PluralRules(language);
+export const format = n => numberFormat.format(n);
 export function counted(n, one, few, many) {
-  const form = new Intl.PluralRules('uk').select(n);
+  const form = pluralRules.select(n);
   return format(n) + ' ' + ({ one, few }[form] || many);
 }
-export const conceptCount = n => counted(n, 'поняття', 'поняття', 'понять');
+export const conceptCount = n => counted(n, t('поняття'), t('поняття'), t('понять'));
 
 export function useJson(path) {
   const [state, setState] = useState({});
@@ -47,22 +51,23 @@ export function useJson(path) {
 export function parseRoute(hash) {
   const value = hash.replace(/^#/, '') || '/';
   const url = new URL(value.startsWith('/') ? '.' + value : './missing', 'https://slovko.invalid');
+  const path = unprefixed(url.pathname);
   const params = url.searchParams;
   const filter = Object.hasOwn(filters, params.get('filter')) ? params.get('filter') : 'all';
   const q = params.get('q') || '';
   const pos = Object.hasOwn(partsOfSpeech, params.get('pos')) ? params.get('pos') : 'all';
   const offset = Number(params.get('offset') || 0);
   const context = { q, filter, pos, offset: Number.isSafeInteger(offset) && offset >= 0 && offset <= 2147483647 ? offset : 0 };
-  if (url.pathname === '/') return { view: 'home', ...context };
-  if (url.pathname === '/about') return { view: 'about', ...context };
-  if (url.pathname.startsWith('/concept/')) {
+  if (path === '/') return { view: 'home', ...context };
+  if (path === '/about') return { view: 'about', ...context };
+  if (path.startsWith('/concept/')) {
     try {
-      return { view: 'concept', id: decodeURIComponent(url.pathname.slice(9)), ...context };
+      return { view: 'concept', id: decodeURIComponent(path.slice(9)), ...context };
     } catch {
       return { view: 'missing', ...context };
     }
   }
-  if (url.pathname === '/browse') {
+  if (path === '/browse') {
     return { view: params.has('id') ? 'concept' : 'browse', id: params.get('id'), ...context };
   }
   return { view: 'missing', ...context };
@@ -76,8 +81,8 @@ function suffix({ q = '', filter = 'all', pos = 'all', offset = 0 } = {}) {
   if (offset) params.set('offset', String(offset));
   return params.size ? '?' + params : '';
 }
-export const browse = (context = {}) => '/browse' + suffix(context);
-export const concept = (id, context) => '/concept/' + encodeURIComponent(id) + suffix(context);
+export const browse = (context = {}) => pageUrl('/browse') + suffix(context);
+export const concept = (id, context) => pageUrl('/concept/' + encodeURIComponent(id)) + suffix(context);
 
 export function SearchBox({ initial = '', filter = 'all', pos = 'all', hero = false }) {
   const [value, setValue] = useState(initial);
@@ -87,42 +92,42 @@ export function SearchBox({ initial = '', filter = 'all', pos = 'all', hero = fa
     window.location.assign(browse({ q: value.trim(), filter, pos }));
   }
   return <form className={'search-box' + (hero ? ' hero-search' : '')} role="search" onSubmit={submit}>
-    <label htmlFor={id} className="sr-only">Слово, опис або ідентифікатор поняття</label>
+    <label htmlFor={id} className="sr-only">{t('Слово, опис або ідентифікатор поняття')}</label>
     <div className="search-input">
       <Search size={21} aria-hidden="true" />
       <input id={id} type="text" inputMode="search" enterKeyHint="search" maxLength="200" autoComplete="off"
-        value={value} onChange={event => setValue(event.target.value)} placeholder="Введіть слово, опис або ID" />
-      {value && <button className="clear" type="button" aria-label="Очистити поле" onClick={() => {
+        value={value} onChange={event => setValue(event.target.value)} placeholder={t('Введіть слово, опис або ID')} />
+      {value && <button className="clear" type="button" aria-label={t('Очистити поле')} onClick={() => {
         setValue('');
         document.getElementById(id)?.focus();
       }}><X size={17} aria-hidden="true" /></button>}
     </div>
-    <button type="submit" className="btn primary">Знайти</button>
+    <button type="submit" className="btn primary">{t('Знайти')}</button>
   </form>;
 }
 
-export function RequestState({ result, back = '/browse' }) {
-  if (!result.error) return <p className="loading" role="status">Завантажуємо словник…</p>;
+export function RequestState({ result, back = browse() }) {
+  if (!result.error) return <p className="loading" role="status">{t('Завантажуємо словник…')}</p>;
   const missing = result.error.status === 404;
-  const message = missing ? 'Поняття не знайдено' :
-    result.error.status === 503 ? 'Випуск ще не завантажено' :
-    result.error.status === 422 ? 'Перевірте параметри пошуку' : 'Не вдалося завантажити дані';
+  const message = missing ? t('Поняття не знайдено') :
+    result.error.status === 503 ? t('Випуск ще не завантажено') :
+    result.error.status === 422 ? t('Перевірте параметри пошуку') : t('Не вдалося завантажити дані');
   return <section className="notice error" role="alert"><AlertCircle aria-hidden="true" /><div>
     <h2>{message}</h2>
-    <p>{missing ? 'Перевірте ідентифікатор або знайдіть потрібне слово через пошук.' :
-      result.error.status === 422 ? 'Запит може містити до 200 символів.' : 'Спробуйте відкрити словник ще раз.'}</p>
-    {missing || result.error.status === 422 ? <a href={back}>До покажчика</a> :
-      <button className="text-button" onClick={result.retry}>Спробувати ще раз</button>}
+    <p>{missing ? t('Перевірте ідентифікатор або знайдіть потрібне слово через пошук.') :
+      result.error.status === 422 ? t('Запит може містити до 200 символів.') : t('Спробуйте відкрити словник ще раз.')}</p>
+    {missing || result.error.status === 422 ? <a href={back}>{t('До покажчика')}</a> :
+      <button className="text-button" onClick={result.retry}>{t('Спробувати ще раз')}</button>}
   </div></section>;
 }
 
 export function Tags({ item }) {
   const tags = [];
-  if (pilotParts[item.pos]) tags.push(pilotParts[item.pos], 'Пілот');
-  if (item.connected === false) tags.push('Без шляху до кореня');
-  if (item.label_kind === 'description') tags.push('Опис поняття');
-  if (item.held) tags.push('Застереження аудиту');
-  else if (item.needs_review) tags.push('Потребує перевірки');
+  if (pilotParts[item.pos]) tags.push(pilotParts[item.pos], t('Пілот'));
+  if (item.connected === false) tags.push(t('Без шляху до кореня'));
+  if (item.label_kind === 'description') tags.push(t('Опис поняття'));
+  if (item.held) tags.push(t('Застереження аудиту'));
+  else if (item.needs_review) tags.push(t('Потребує перевірки'));
   return tags.length > 0 && <div className="tags">{tags.map(t => <span key={t}>{t}</span>)}</div>;
 }
 
@@ -131,11 +136,11 @@ export const { sourceNames, linkKinds, relationNames, pilotRelations, pairOutcom
 export function DictionaryLinks({ node }) {
   if (!node.dictionary_entries.length) return null;
   return <section className="detail-block">
-    <h2>Слова у словниках</h2><p className="muted">Збіги за написанням слова. В одній статті може бути кілька значень.</p>
+    <h2>{t('Слова у словниках')}</h2><p className="muted">{t('Збіги за написанням слова. В одній статті може бути кілька значень.')}</p>
     {node.lemmas.map(lemma => {
       const all = node.dictionary_entries.filter(e => e.lemma === lemma);
       const entries = [...new Map(all.map(e => [e.source + e.key, e])).values()];
-      return entries.length > 0 && <div className="dict-line" key={lemma}><strong>{lemma}</strong>
+      return entries.length > 0 && <div className="dict-line" key={lemma}><strong lang="uk">{lemma}</strong>
         <div className="source-links">{entries.map(e => <a href={e.url} key={e.source + e.key} rel="noreferrer">
           {sourceNames[e.source]} · {e.source === 'sum' ? e.key : linkKinds[e.link_kind]}</a>)}</div></div>;
     })}
@@ -143,7 +148,7 @@ export function DictionaryLinks({ node }) {
 }
 
 export const statuses = {
-  reviewed: 'Переглянуто моделями', needs_alignment_review: 'Потребує перевірки відповідників',
-  needs_membership_review: 'Потребує перевірки складу слів', needs_contrast_review: 'Потребує розмежування значень',
-  needs_review: 'Потребує перевірки', provisional: 'Попередній запис', disputed: 'Є розбіжності',
+  reviewed: t('Переглянуто моделями'), needs_alignment_review: t('Потребує перевірки відповідників'),
+  needs_membership_review: t('Потребує перевірки складу слів'), needs_contrast_review: t('Потребує розмежування значень'),
+  needs_review: t('Потребує перевірки'), provisional: t('Попередній запис'), disputed: t('Є розбіжності'),
 };

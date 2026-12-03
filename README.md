@@ -6,10 +6,11 @@ Django та Django Ninja надають версійований API. React от
 
 ## Публічний словник
 
+Інтерфейс доступний українською та англійською. Перемикач у меню зберігає поточну картку, запит і фільтри. Заголовні слова, тлумачення та цитати залишаються мовою джерела. [Українська версія](https://wordnet.lang.org.ua/) · [English edition](https://wordnet.lang.org.ua/en/)
+
 Для цитування випуску від 1 грудня 2026 року є два записи Zenodo. Архів даних охоплює 3 558 понять, а архів коду містить вебінтерфейс і API у версії `7ede2500ebf3`. [Набір даних](https://doi.org/10.5281/zenodo.24724244) · [Код сайту та API](https://doi.org/10.5281/zenodo.24724246) · [Як цитувати Словко](https://wordnet.lang.org.ua/about#citations)
 
 - [Оголошення про запуск українською та англійською](https://wordnet.lang.org.ua/news/launch/) · [Стрічка Atom](https://wordnet.lang.org.ua/feed.xml)
-- [Словник](https://wordnet.lang.org.ua/)
 - [Два значення слова «лист»](https://wordnet.lang.org.ua/browse?q=лист)
 - [Видова пара до «писати»](https://wordnet.lang.org.ua/concept/ukv40-ss-v19) · [Три значення прикметника «білий»](https://wordnet.lang.org.ua/browse?q=білий&pos=a)
 - [Від «верещати» до «кричати»](https://wordnet.lang.org.ua/concept/ukv40-ss-vx2679) · [Антонім до «безвідповідальний»](https://wordnet.lang.org.ua/concept/ukadj-ax2652)

@@ -11,6 +11,7 @@ WHITENOISE_ROOT = FRONTEND_DIST
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "lexicon.entrypoints.FrontendStaticMiddleware",
+    "django.middleware.locale.LocaleMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",

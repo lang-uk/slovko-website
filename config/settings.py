@@ -11,6 +11,7 @@ ROOT_URLCONF = "config.urls"
 INSTALLED_APPS = ["django.contrib.staticfiles", "ninja", "lexicon"]
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "django.middleware.locale.LocaleMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
@@ -24,6 +25,7 @@ STATIC_URL = "/static/"
 STATIC_ROOT = os.getenv("SLOVKO_STATIC_ROOT", BASE_DIR / "staticfiles")
 PREVIEW_STATIC_FILES = True
 PUBLIC_EDITION = False
+LANGUAGES = [("uk", "Українська"), ("en", "English")]
 LANGUAGE_CODE = "uk"
 TIME_ZONE = "Europe/Kyiv"
 USE_TZ = True

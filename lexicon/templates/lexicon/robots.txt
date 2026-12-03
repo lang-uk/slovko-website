@@ -27,3 +27,4 @@ User-agent: *
 Allow: /
 
 Sitemap: {{ sitemap }}
+Sitemap: {{ english_sitemap }}

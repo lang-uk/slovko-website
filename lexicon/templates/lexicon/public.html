@@ -1,126 +1,139 @@
-{% load lexical %}<!doctype html>
-<html lang="uk">
+{% load lexical static %}<!doctype html>
+<html lang="{{ language }}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{{ title }} · Словко</title>
+  <title>{{ title }} {% t '· Словко' %}</title>
   <meta name="description" content="{{ description }}">
   <link rel="canonical" href="{{ canonical }}">
+  <link rel="alternate" hreflang="uk" href="{{ uk_url }}">
+  <link rel="alternate" hreflang="en" href="{{ en_url }}">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-  <link rel="alternate" type="application/atom+xml" title="Новини Словка" href="/feed.xml">
-  <meta property="og:site_name" content="Словко">
-  <meta property="og:locale" content="uk_UA">
+  <link rel="alternate" type="application/atom+xml" title="{% t 'Новини Словка' %}" href="{{ prefix }}/feed.xml">
+  <meta property="og:site_name" content="{% t 'Словко' %}">
+  <meta property="og:locale" content="{% if language == 'en' %}en_GB{% else %}uk_UA{% endif %}">
   <meta property="og:type" content="{% if view == 'launch' %}article{% else %}website{% endif %}">
-  <meta property="og:title" content="{{ title }} · Словко">
+  <meta property="og:title" content="{{ title }} · {% t 'Словко' %}">
   <meta property="og:description" content="{{ description }}">
   <meta property="og:url" content="{{ canonical }}">
   {% if json_ld %}<script type="application/ld+json">{{ json_ld|safe }}</script>{% endif %}
   {% for href in assets.styles %}<link rel="stylesheet" href="{{ href }}">{% endfor %}
-  {% if view != 'launch' %}{% for src in assets.modules %}<script type="module" crossorigin src="{{ src }}"></script>{% endfor %}{% endif %}
+  {% if view == 'api_docs' %}<link rel="stylesheet" href="{% static 'ninja/swagger-ui.css' %}">{% endif %}
+  {% if view != 'launch' and view != 'api_docs' %}{% for src in assets.modules %}<script type="module" crossorigin src="{{ src }}"></script>{% endfor %}{% endif %}
 </head>
 <body>
 <div class="memorial" lang="en" data-nosnippet>
   <p class="wrap">In memory of <strong>Daryna Nedozym</strong> and her daughter <strong>Ruslana</strong>, who were killed by russia on <time datetime="2026-09-02">2 September 2026</time>.</p>
 </div>
 <div id="root">
-  <a class="skip" href="#main">До вмісту</a>
+  <a class="skip" href="#main">{% t 'До вмісту' %}</a>
   <header class="site-header"><div class="wrap header-inner">
-    <div class="brand-group"><a class="brand" href="/"><img src="/favicon.svg" width="34" height="34" alt=""><strong>Словко</strong></a><span class="brand-description">Український WordNet</span></div>
-    <nav aria-label="Головна навігація"><a href="/browse">Покажчик</a><a href="/about">Про дані</a><a href="/api/v1/docs">API</a></nav>
+    <div class="brand-group"><a class="brand" href="{{ prefix }}/"><img src="/favicon.svg" width="34" height="34" alt=""><strong>{% t 'Словко' %}</strong></a><span class="brand-description">{% t 'Український WordNet' %}</span></div>
+    <nav aria-label="{% t 'Головна навігація' %}"><a href="{{ prefix }}/browse">{% t 'Покажчик' %}</a><a href="{{ prefix }}/about">{% t 'Про дані' %}</a><a href="{{ prefix }}/api/v1/docs">API</a>
+      {% if language == 'en' %}<a class="language-switch" href="{{ switch_url }}" lang="uk" hreflang="uk" aria-label="Українська"><span class="language-name">Українська</span><span class="language-code" aria-hidden="true">УКР</span></a>
+      {% else %}<a class="language-switch" href="{{ switch_url }}" lang="en" hreflang="en" aria-label="English"><span class="language-name">English</span><span class="language-code" aria-hidden="true">EN</span></a>{% endif %}
+    </nav>
   </div></header>
   <main id="main" class="wrap inner-page" tabindex="-1">
     {% if view == 'home' %}
-      <h1>Словник значень</h1>
-      <p class="lead">Знайдіть українське слово, порівняйте його значення й простежте зв’язки між поняттями.</p>
-      <form action="/browse" method="get" role="search"><label>Слово, опис або ID <input type="search" name="q" maxlength="200"></label> <button class="btn primary" type="submit">Знайти</button></form>
-      {% if collections %}<section aria-labelledby="browse-heading" class="home-lower"><h2 id="browse-heading">Дослідні добірки</h2>
+      <h1>{% t 'Словник значень' %}</h1>
+      <p class="lead">{% t 'Знайдіть українське слово, порівняйте його значення й простежте зв’язки між поняттями.' %}</p>
+      <form action="{{ prefix }}/browse" method="get" role="search"><label>{% t 'Слово, опис або ID' %} <input type="search" name="q" maxlength="200"></label> <button class="btn primary" type="submit">{% t 'Знайти' %}</button></form>
+      {% if collections %}<section aria-labelledby="browse-heading" class="home-lower"><h2 id="browse-heading">{% t 'Дослідні добірки' %}</h2>
         <div class="entry-cards">{% for pos, label, count in collections %}
-          <a class="entry-card" href="/browse?pos={{ pos }}"><div class="card-top"><h3>{{ label }}</h3></div><strong class="collection-count">{{ count|concept_count }}</strong></a>
+          <a class="entry-card" href="{{ prefix }}/browse?pos={{ pos }}"><div class="card-top"><h3>{{ label }}</h3></div><strong class="collection-count">{{ count|concept_count }}</strong></a>
         {% endfor %}</div>
-        <nav class="tree-shortcuts" aria-label="Дерево іменників"><strong>Дерево іменників</strong>
-          <a href="{% url 'concept' release.root.id %}">Від кореня «сутність»</a>
-          <a href="/browse?pos=n&amp;filter=disconnected">Окремі гілки · {{ release.stats.disconnected|concept_count }}</a>
+        <nav class="tree-shortcuts" aria-label="{% t 'Дерево іменників' %}"><strong>{% t 'Дерево іменників' %}</strong>
+          <a href="{% url 'concept' release.root.id %}">{% t 'Від кореня «сутність»' %}</a>
+          <a href="{{ prefix }}/browse?pos=n&amp;filter=disconnected">{% t 'Окремі гілки ·' %} {{ release.stats.disconnected|concept_count }}</a>
         </nav></section>{% endif %}
-      <figure class="h-feed"><figcaption class="p-name">Одне слово, два значення</figcaption>
-        <p>Спробуйте «лист». Це може бути <span class="h-entry"><a class="u-url u-uid" href="/concept/ukwn-13173519-n"><span class="p-name">листок</span></a> (<span class="p-summary">орган рослини</span>)</span>
-          або <span class="h-entry"><a class="u-url u-uid" href="/concept/ukwn-04195686-n"><span class="p-name">аркуш</span></a> (<span class="p-summary">плоский виріб</span>)</span>.</p>
+      <figure class="h-feed"><figcaption class="p-name">{% t 'Одне слово, два значення' %}</figcaption>
+        <p>{% t 'Спробуйте «лист». Це може бути' %} <span class="h-entry"><a class="u-url u-uid" href="{{ prefix }}/concept/ukwn-13173519-n"><span class="p-name" lang="uk">листок</span></a> (<span class="p-summary">{% t 'орган рослини' %}</span>)</span>
+          {% t 'або' %} <span class="h-entry"><a class="u-url u-uid" href="{{ prefix }}/concept/ukwn-04195686-n"><span class="p-name" lang="uk">аркуш</span></a> (<span class="p-summary">{% t 'плоский виріб' %}</span>)</span>.</p>
       </figure>
-      <p><a href="/about#citations">Як цитувати</a> · <a href="/news/launch/">Оголошення про запуск</a></p>
+      <p><a href="{{ prefix }}/about#citations">{% t 'Як цитувати' %}</a> · <a href="{{ prefix }}/news/launch/">{% t 'Оголошення про запуск' %}</a></p>
     {% elif view == 'concept' %}
-      <nav id="breadcrumbs" aria-label="Шлях до сторінки"><ol class="breadcrumbs">
+      <nav id="breadcrumbs" aria-label="{% t 'Шлях до сторінки' %}"><ol class="breadcrumbs">
         {% for name, path in trail %}<li>{% if not forloop.first %}<span aria-hidden="true">›</span>{% endif %}
           {% if forloop.last %}<span aria-current="page">{{ name }}</span>{% else %}<a href="{{ path }}">{{ name }}</a>{% endif %}
         </li>{% endfor %}
       </ol></nav>
       <article class="h-entry">
-        <p class="part-of-speech"><span class="p-category">{{ part }}</span>{% if row.pos != 'n' %} · Пілот{% endif %}</p>
-        <h1{% if row.label_kind == 'lemma' %} class="p-name"{% endif %}>{{ heading }}</h1>
-        <p class="lead p-summary{% if row.label_kind == 'description' %} p-name{% endif %}">{{ row.definition }}</p>
-        {% if row.lemmas %}<p><strong>Слова цього значення</strong> · {{ row.lemmas|join:", " }}</p>{% endif %}
-        {% if row.connected == False %}<p>Для цього іменникового поняття ще немає перевіреного шляху до кореня.</p>{% endif %}
-        {% if data.parents %}<section class="detail-block"><h2>Ширші поняття</h2><ul>{% for item in data.parents %}<li><a href="{% url 'concept' item.id %}">{{ item.label }}</a></li>{% endfor %}</ul></section>{% endif %}
-        {% if data.children %}<section class="detail-block"><h2>Вужчі поняття</h2><ul>{% for item in data.children %}<li><a href="{% url 'concept' item.id %}">{{ item.label }}</a></li>{% endfor %}</ul></section>{% endif %}
+        <p class="part-of-speech"><span class="p-category">{{ part }}</span>{% if row.pos != 'n' %} {% t '· Пілот' %}{% endif %}</p>
+        <h1{% if row.label_kind == 'lemma' %} class="p-name" lang="uk"{% endif %}>{{ heading }}</h1>
+        <p lang="uk" class="lead p-summary{% if row.label_kind == 'description' %} p-name{% endif %}">{{ row.definition }}</p>
+        {% if row.lemmas %}<p><strong>{% t 'Слова цього значення' %}</strong> · {{ row.lemmas|join:", " }}</p>{% endif %}
+        {% if row.connected == False %}<p>{% t 'Для цього іменникового поняття ще немає перевіреного шляху до кореня.' %}</p>{% endif %}
+        {% if data.parents %}<section class="detail-block"><h2>{% t 'Ширші поняття' %}</h2><ul>{% for item in data.parents %}<li><a href="{% url 'concept' item.id %}">{{ item.label }}</a></li>{% endfor %}</ul></section>{% endif %}
+        {% if data.children %}<section class="detail-block"><h2>{% t 'Вужчі поняття' %}</h2><ul>{% for item in data.children %}<li><a href="{% url 'concept' item.id %}">{{ item.label }}</a></li>{% endfor %}</ul></section>{% endif %}
         {% include "lexicon/concept_links.html" %}
-        {% if dataset_citations %}<section class="detail-block"><h2>Набір даних для цитування</h2>
+        {% if dataset_citations %}<section class="detail-block"><h2>{% t 'Набір даних для цитування' %}</h2>
           {% for record in dataset_citations %}<p>{% include "lexicon/citation.html" with record=record only %}</p>{% endfor %}
         </section>{% endif %}
-        <p><a href="/api/v1/synsets/{{ row.id }}">Повна картка у форматі JSON</a> · <a class="u-url u-uid" rel="bookmark" href="{% url 'concept' row.id %}">Постійне посилання</a> · <a href="/about">Стан перевірки</a></p>
+        <p><a href="/api/v1/synsets/{{ row.id }}">{% t 'Повна картка у форматі JSON' %}</a> · <a class="u-url u-uid" rel="bookmark" href="{% url 'concept' row.id %}">{% t 'Постійне посилання' %}</a> · <a href="{{ prefix }}/about">{% t 'Стан перевірки' %}</a></p>
       </article>
     {% elif view == 'browse' %}
       <div class="h-feed">
-        <h1 class="p-name">{% if query %}Результати пошуку{% else %}Покажчик понять{% endif %}</h1>
-        <form action="/browse" method="get" role="search">
-          <label>Слово, опис або ID <input name="q" type="search" maxlength="200" value="{{ query }}"></label>
+        <h1 class="p-name">{% if query %}{% t 'Результати пошуку' %}{% else %}{% t 'Покажчик понять' %}{% endif %}</h1>
+        <form action="{{ prefix }}/browse" method="get" role="search">
+          <label>{% t 'Слово, опис або ID' %} <input name="q" type="search" maxlength="200" value="{{ query }}"></label>
           {% if pos != 'all' %}<input type="hidden" name="pos" value="{{ pos }}">{% endif %}
           {% if scope != 'all' %}<input type="hidden" name="filter" value="{{ scope }}">{% endif %}
-          <button class="btn primary" type="submit">Знайти</button>
+          <button class="btn primary" type="submit">{% t 'Знайти' %}</button>
         </form>
-        <p><a href="/browse?pos=n">Іменники</a> · <a href="/browse?pos=v">Дієслова</a> · <a href="/browse?pos=a">Прикметники</a> · <a href="/browse?pos=r">Прислівники</a> · <a href="/browse?filter=disconnected">Без шляху до кореня</a></p>
-        <p>Знайдено понять — {{ results.total }}.</p>
+        <p><a href="{{ prefix }}/browse?pos=n">{% t 'Іменники' %}</a> · <a href="{{ prefix }}/browse?pos=v">{% t 'Дієслова' %}</a> · <a href="{{ prefix }}/browse?pos=a">{% t 'Прикметники' %}</a> · <a href="{{ prefix }}/browse?pos=r">{% t 'Прислівники' %}</a> · <a href="{{ prefix }}/browse?filter=disconnected">{% t 'Без шляху до кореня' %}</a></p>
+        <p>{% t 'Знайдено понять — {total}.' total=results.total|number %}</p>
         <ul class="result-list">{% for item in results.items %}
           <li class="h-entry"><a class="result-row u-url u-uid" href="{% url 'concept' item.id %}"><div>
-            <h3{% if item.label_kind == 'lemma' %} class="p-name"{% endif %}>{% if item.label_kind == 'lemma' %}{{ item.exact_lemmas.0|default:item.label }}{% else %}Поняття за описом{% endif %}</h3>
-            <p class="p-summary{% if item.label_kind == 'description' %} p-name{% endif %}">{{ item.definition }}</p>
-          </div></a></li>{% empty %}<li>Збігів не знайдено.</li>{% endfor %}</ul>
-        <nav class="pager" aria-label="Сторінки результатів">{% if previous %}<a href="{{ previous }}">Попередня</a>{% endif %}{% if following %}<a href="{{ following }}">Наступна</a>{% endif %}</nav>
+            <h3{% if item.label_kind == 'lemma' %} class="p-name" lang="uk"{% endif %}>{% if item.label_kind == 'lemma' %}{{ item.exact_lemmas.0|default:item.label }}{% else %}{% t 'Поняття за описом' %}{% endif %}</h3>
+            <p lang="uk" class="p-summary{% if item.label_kind == 'description' %} p-name{% endif %}">{{ item.definition }}</p>
+          </div></a></li>{% empty %}<li>{% t 'Збігів не знайдено.' %}</li>{% endfor %}</ul>
+        <nav class="pager" aria-label="{% t 'Сторінки результатів' %}">{% if previous %}<a href="{{ previous }}">{% t 'Попередня' %}</a>{% endif %}{% if following %}<a href="{{ following }}">{% t 'Наступна' %}</a>{% endif %}</nav>
       </div>
     {% elif view == 'about' %}
-      <h1>Про дані Словка</h1>
+      <h1>{% t 'Про дані Словка' %}</h1>
       {% if publications %}<section id="citations" aria-labelledby="citations-heading">
-        <h2 id="citations-heading">Як цитувати Словко</h2>
-        {% if not dataset_published %}<p>Цей випуск даних поки що не має DOI. На окреме значення можна послатися за постійною адресою картки.</p>{% endif %}
-        <ul>{% for record in publications %}<li><strong>{% if record in archived_datasets %}Набір даних іншого випуску{% elif record.kind == 'dataset' %}Набір даних{% else %}Код сайту та API{% endif %}</strong><br>
+        <h2 id="citations-heading">{% t 'Як цитувати Словко' %}</h2>
+        {% if not dataset_published %}<p>{% t 'Цей випуск даних поки що не має DOI. На окреме значення можна послатися за постійною адресою картки.' %}</p>{% endif %}
+        <ul>{% for record in publications %}<li><strong>{% if record in archived_datasets %}{% t 'Набір даних іншого випуску' %}{% elif record.kind == 'dataset' %}{% t 'Набір даних' %}{% else %}{% t 'Код сайту та API' %}{% endif %}</strong><br>
           {% include "lexicon/citation.html" with record=record only %}</li>{% endfor %}
         </ul></section>{% endif %}
-      <section aria-labelledby="publication-status"><h2 id="publication-status">Статус публікації</h2>
-        <p>Це публічна дослідницька версія Словка. Найближчим часом ми плануємо опублікувати повний набір даних.</p>
-        <p>Для наукових досліджень повний набір уже доступний за запитом. <a href="https://lang.org.ua/uk/contacts/">Надішліть запит через контактну форму Lang-UK.</a></p>
+      <section aria-labelledby="publication-status"><h2 id="publication-status">{% t 'Статус публікації' %}</h2>
+        <p>{% t 'Це публічна дослідницька версія Словка. Найближчим часом ми плануємо опублікувати повний набір даних.' %}</p>
+        <p>{% t 'Для наукових досліджень повний набір уже доступний за запитом.' %} <a href="https://lang.org.ua/{{ language }}/contacts/">{% t 'Надішліть запит через контактну форму Lang-UK.' %}</a></p>
       </section>
-      <p>Іменниковий випуск охоплює {{ release.stats.nodes }} понять. Для {{ release.stats.connected }} із них перевірено шлях до кореня «сутність». Решту {{ release.stats.disconnected }} можна знайти в пошуку та переглянути їхні місцеві зв’язки.</p>
-      {% if release.pilots %}<ul>{% for pilot in release.pilots %}<li><a href="/browse?pos={{ pilot.pos }}">{{ pilot.pos|part_name }}</a> · понять — {{ pilot.concepts }}, значень слів — {{ pilot.senses }}.</li>{% endfor %}</ul>{% endif %}
-      <p>Слова, визначення й зв’язки переглянули мовні моделі. Це дослідницька чернетка, що потребує фахової перевірки.</p>
-      <p><a href="/api/v1/dataset">Походження й підрахунки в API</a> · <a href="/news/launch/">Оголошення про запуск</a></p>
+      <p>{% t 'Іменниковий випуск охоплює {total} понять. Для {rooted} із них перевірено шлях до кореня «сутність». Решту {separate} можна знайти в пошуку та переглянути їхні місцеві зв’язки.' total=release.stats.nodes|number rooted=release.stats.connected|number separate=release.stats.disconnected|number %}</p>
+      {% if release.pilots %}<ul>{% for pilot in release.pilots %}<li><a href="{{ prefix }}/browse?pos={{ pilot.pos }}">{{ pilot.pos|part_name }}</a> · {{ pilot.concepts|concept_count }}, {{ pilot.senses|word_senses }}.</li>{% endfor %}</ul>{% endif %}
+      <p>{% t 'Слова, визначення й зв’язки переглянули мовні моделі. Це дослідницька чернетка, що потребує фахової перевірки.' %}</p>
+      <p><a href="/api/v1/dataset">{% t 'Походження й підрахунки в API' %}</a> · <a href="{{ prefix }}/news/launch/">{% t 'Оголошення про запуск' %}</a></p>
+    {% elif view == 'api_docs' %}
+      <h1>{{ title }}</h1>
+      <p><a href="{{ swagger.url }}">{% t 'Схема OpenAPI (JSON)' %}</a></p>
+      {{ swagger|json_script:"swagger-settings" }}
+      <div id="swagger-ui"></div>
+      <script src="{% static 'ninja/swagger-ui-bundle.js' %}"></script>
+      <script src="{% static 'ninja/swagger-ui-init.js' %}"></script>
     {% elif view == 'launch' %}
       <article class="about-page h-entry">
-        <p class="crumb"><a class="p-author" href="/">Словко</a><span>/</span><a class="u-url u-uid" rel="bookmark" href="{% url 'launch' %}"><time class="dt-published" datetime="{{ published }}">1 грудня 2026 року</time></a></p>
+        <p class="crumb"><a class="p-author" href="{{ prefix }}/">{% t 'Словко' %}</a><span>/</span><a class="u-url u-uid" rel="bookmark" href="{% url 'launch' %}"><time class="dt-published" datetime="{{ published }}">{% t '1 грудня 2026 року' %}</time></a></p>
         <h1 class="p-name">{{ title }}</h1>
         <div class="e-content">
-          <p class="lead p-summary">Що об’єднує листок на дереві й аркуш паперу? У Словку обидва значення можна знайти за словом «лист». Кожне має власне визначення, зв’язки й постійне посилання.</p>
-          <section class="detail-block"><h2>З чого почати</h2>
-            <p>Відкрийте <a href="/browse?q=лист">два значення слова «лист»</a>. Від <a href="/concept/ukwn-04195686-n">листа як плоского виробу</a> можна піднятися до ширшого поняття «артефакт». У дієслівному пілоті простежте пару <a href="/concept/ukv40-ss-v19">«писати» і «написати»</a>, а в прикметниковому порівняйте <a href="/browse?q=білий&amp;pos=a">значення слова «білий»</a>.</p>
-            <p>На час запуску словник містить 3 500 іменникових понять, 39 дієслівних і 19 прикметникових. У пошуку є й <a href="/browse?filter=disconnected">375 іменникових понять без перевіреного шляху до кореня</a>. Слова та зв’язки переглянули мовні моделі. Попереду фахова перевірка.</p>
+          <p class="lead p-summary">{% t 'Що об’єднує листок на дереві й аркуш паперу? У Словку обидва значення можна знайти за словом «лист». Кожне має власне визначення, зв’язки й постійне посилання.' %}</p>
+          <section class="detail-block"><h2>{% t 'З чого почати' %}</h2>
+            <p>{% t 'Відкрийте' %} <a href="{{ prefix }}/browse?q=лист">{% t 'два значення слова «лист»' %}</a>{% t '. Від' %} <a href="{{ prefix }}/concept/ukwn-04195686-n">{% t 'листа як плоского виробу' %}</a> {% t 'можна піднятися до ширшого поняття «артефакт». У дієслівному пілоті простежте пару' %} <a href="{{ prefix }}/concept/ukv40-ss-v19">{% t '«писати» і «написати»' %}</a>{% t ', а в прикметниковому порівняйте' %} <a href="{{ prefix }}/browse?q=білий&amp;pos=a">{% t 'значення слова «білий»' %}</a>.</p>
+            <p>{% t 'На час запуску словник містить 3 500 іменникових понять, 39 дієслівних і 19 прикметникових. У пошуку є й' %} <a href="{{ prefix }}/browse?filter=disconnected">{% t '375 іменникових понять без перевіреного шляху до кореня' %}</a>{% t '. Слова та зв’язки переглянули мовні моделі. Попереду фахова перевірка.' %}</p>
           </section>
-          <section class="detail-block" lang="en"><h2>Slovko, a Ukrainian WordNet, is now online</h2>
+          {% if language == 'uk' %}<section class="detail-block" lang="en"><h2>Slovko, a Ukrainian WordNet, is now online</h2>
             <p>Explore 3,558 concepts by Ukrainian word or definition. Try “лист” to see how one word can mean a plant leaf or a flat sheet. Each sense has its own page, and broader and narrower concepts link to one another.</p>
-            <p>The launch edition covers 3,500 noun concepts and two pilots with 39 verb and 19 adjective concepts. The records are a model-reviewed research draft awaiting expert review. The <a href="/api/v1/docs">documented read-only API</a> requires no key.</p>
-          </section>
+            <p>The launch edition covers 3,500 noun concepts and two pilots with 39 verb and 19 adjective concepts. The records are a model-reviewed research draft awaiting expert review. The <a href="{{ prefix }}/api/v1/docs">documented read-only API</a> requires no key.</p>
+          </section>{% endif %}
         </div>
-        <p><a href="/about">Про дані й перевірку</a> · <a href="/api/v1/openapi.json">OpenAPI</a> · <a href="/feed.xml">Стрічка новин Atom</a></p>
+        <p><a href="{{ prefix }}/about">{% t 'Про дані й перевірку' %}</a> · <a href="{{ prefix }}/api/v1/openapi.json">OpenAPI</a> · <a href="{{ prefix }}/feed.xml">{% t 'Стрічка новин Atom' %}</a></p>
       </article>
     {% else %}
-      <h1>{{ title }}</h1><p><a href="/browse">До покажчика</a></p>
+      <h1>{{ title }}</h1><p><a href="{{ prefix }}/browse">{% t 'До покажчика' %}</a></p>
     {% endif %}
   </main>
-  <footer><div class="wrap footer-inner"><a class="footer-brand" href="/">Словко</a><a href="/news/launch/">Про запуск</a><a href="/api/v1/docs">Документація API</a></div></footer>
+  <footer><div class="wrap footer-inner"><a class="footer-brand" href="{{ prefix }}/">{% t 'Словко' %}</a><a href="{{ prefix }}/news/launch/">{% t 'Про запуск' %}</a><a href="{{ prefix }}/api/v1/docs">{% t 'Документація API' %}</a></div></footer>
 </div></body>
 </html>

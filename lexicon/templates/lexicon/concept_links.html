@@ -1,6 +1,6 @@
-{% load lexical %}
+{% load lexical %}{% t 'Ціль потребує уточнення' as unknown_target %}{% t 'Джерело' as source_label %}
 {% if data.root_path %}
-  <details class="fold"><summary>Шлях від кореня</summary><ol>
+  <details class="fold"><summary>{% t 'Шлях від кореня' %}</summary><ol>
     {% for item in data.root_path %}<li>{% if item.id == row.id %}{{ item.label }}{% else %}<a href="{% url 'concept' item.id %}">{{ item.label }}</a>{% endif %}</li>{% endfor %}
   </ol></details>
 {% endif %}
@@ -8,79 +8,79 @@
   <section class="detail-block"><h2>{{ title }}</h2><ul>
     {% for edge in edges %}<li>{{ edge.type|relation_name:edge.direction }} ·
       <a href="{% url 'concept' edge.other.id %}">{% if edge.direction == 'incoming' %}{{ edge.source_lemma|default:edge.other.label }}{% else %}{{ edge.target_lemma|default:edge.other.label }}{% endif %}</a>
-      {% if edge.restricted %}<small>Є застереження до зв’язку.</small>{% endif %}{% if edge.note %}<p>{{ edge.note }}</p>{% endif %}
+      {% if edge.restricted %}<small>{% t 'Є застереження до зв’язку.' %}</small>{% endif %}{% if edge.note %}<p>{{ edge.note }}</p>{% endif %}
     </li>{% endfor %}
   </ul></section>
 {% endif %}{% endfor %}
 {% if row.pos != 'n' and data.relations %}
-  <section class="detail-block"><h2>Зв’язки значення</h2><ul>
+  <section class="detail-block"><h2>{% t 'Зв’язки значення' %}</h2><ul>
     {% for edge in data.relations %}<li>{{ edge|pilot_relation }} · <a href="{% url 'concept' edge.other.concept_id %}">{{ edge.other.lemma }}</a></li>{% endfor %}
   </ul></section>
 {% endif %}
 {% if data.pending_relations %}
-  <details class="fold"><summary>Запропоновані зв’язки</summary><p>Ці пропозиції очікують на перевірку.</p><ul>
-    {% for edge in data.pending_relations %}<li>{{ edge.rel_type|relation_name }} · {% firstof edge.target_lemma edge.target_synset_id edge.target_pwn_id edge.target_sense_id "Ціль потребує уточнення" %}
+  <details class="fold"><summary>{% t 'Запропоновані зв’язки' %}</summary><p>{% t 'Ці пропозиції очікують на перевірку.' %}</p><ul>
+    {% for edge in data.pending_relations %}<li>{{ edge.rel_type|relation_name }} · {% firstof edge.target_lemma edge.target_synset_id edge.target_pwn_id edge.target_sense_id unknown_target %}
       {% if edge.target_gloss %}<p>{{ edge.target_gloss }}</p>{% endif %}{% if edge.note %}<p>{{ edge.note }}</p>{% endif %}</li>{% endfor %}
   </ul></details>
 {% endif %}
 
 {% if data.alignments %}
-  <section class="detail-block"><h2>Зовнішні відповідники</h2><ul class="plain-list">
+  <section class="detail-block"><h2>{% t 'Зовнішні відповідники' %}</h2><ul class="plain-list">
     {% for item in data.alignments %}<li><strong>{{ item.resource|source_name }}</strong> ·
       {% if item.url %}<a href="{{ item.url }}">{{ item.identifier }}</a>{% else %}{{ item.identifier }}{% endif %}
-      <small>{% if item.status == 'derived' %}За ідентифікатором {{ item.via }}{% elif item.status == 'needs_scope_review' %}Межі значення перевіряють{% else %}Запис випуску{% endif %}{% if item.link_kind and item.link_kind != 'record' %} · {{ item.link_kind|link_kind }}{% endif %}{% if item.restricted %} · Є застереження аудиту{% endif %}</small>
-      {% if item.uk_wikipedia %}<a href="https://uk.wikipedia.org/wiki/{{ item.uk_wikipedia|wiki_title }}">Вікіпедія · {{ item.uk_wikipedia }}</a>{% endif %}
-      {% if item.en_wikipedia %}<a href="https://en.wikipedia.org/wiki/{{ item.en_wikipedia|wiki_title }}">Англійська Вікіпедія · <span lang="en">{{ item.en_wikipedia }}</span></a>{% endif %}
+      <small>{% if item.status == 'derived' %}{% t 'За ідентифікатором' %} {{ item.via }}{% elif item.status == 'needs_scope_review' %}{% t 'Межі значення перевіряють' %}{% else %}{% t 'Запис випуску' %}{% endif %}{% if item.link_kind and item.link_kind != 'record' %} · {{ item.link_kind|link_kind }}{% endif %}{% if item.restricted %} {% t '· Є застереження аудиту' %}{% endif %}</small>
+      {% if item.uk_wikipedia %}<a href="https://uk.wikipedia.org/wiki/{{ item.uk_wikipedia|wiki_title }}">{% t 'Вікіпедія ·' %} {{ item.uk_wikipedia }}</a>{% endif %}
+      {% if item.en_wikipedia %}<a href="https://en.wikipedia.org/wiki/{{ item.en_wikipedia|wiki_title }}">{% t 'Англійська Вікіпедія ·' %} <span lang="en">{{ item.en_wikipedia }}</span></a>{% endif %}
     </li>{% endfor %}
   </ul></section>
 {% endif %}
 {% if data.dictionary_entries %}
-  <section class="detail-block"><h2>Слова у словниках</h2><p>Збіги за написанням слова. В одній статті може бути кілька значень.</p>
+  <section class="detail-block"><h2>{% t 'Слова у словниках' %}</h2><p>{% t 'Збіги за написанням слова. В одній статті може бути кілька значень.' %}</p>
     {% regroup data.dictionary_entries by lemma as groups %}{% for group in groups %}<div class="dict-line"><strong>{{ group.grouper }}</strong>
       <ul>{% for entry in group.list %}<li>{% if entry.url %}<a href="{{ entry.url }}">{{ entry.source|source_name }} · {% if entry.source == 'sum' %}{{ entry.key }}{% else %}{{ entry.link_kind|link_kind }}{% endif %}</a>{% else %}{{ entry.source|source_name }} · {{ entry.key }}{% endif %}</li>{% endfor %}</ul>
     </div>{% endfor %}
   </section>
 {% endif %}
 {% for reading in data.readings %}
-  <section class="detail-block"><h2>Словникові джерела · {{ reading.lemma }}</h2><ul>
+  <section class="detail-block"><h2>{% t 'Словникові джерела ·' %} {{ reading.lemma }}</h2><ul>
     {% for item in reading.evidence %}<li>{% if item.url %}<a href="{{ item.url }}">{{ item.source|source_name }}</a>{% else %}{{ item.source|source_name }}{% endif %}
-      {% if item.text %}<p>{{ item.text }}</p>{% endif %}
-      {% if item.example %}<figure><blockquote>{{ item.example }}</blockquote><figcaption>Засвідчений приклад · {{ item.attribution }}</figcaption></figure>{% endif %}
+      {% if item.text %}<p lang="uk">{{ item.text }}</p>{% endif %}
+      {% if item.example %}<figure><blockquote lang="uk">{{ item.example }}</blockquote><figcaption>{% t 'Засвідчений приклад ·' %} {{ item.attribution }}</figcaption></figure>{% endif %}
     </li>{% endfor %}
   </ul>
-  {% for example in reading.constructed_examples %}<figure><blockquote>{{ example }}</blockquote><figcaption>Створений приклад</figcaption></figure>{% endfor %}
-  {% if reading.adverb.derivation %}<h3>Значення твірного прикметника у СУМ</h3><ul>{% for d in reading.adverb.derivation %}<li><a href="{{ d.url }}">{{ d.lemma }}</a> · {{ d.definition }}</li>{% endfor %}</ul>{% endif %}
-  {% if reading.adverb %}<details class="fold"><summary>Як перевіряли це значення</summary>
+  {% for example in reading.constructed_examples %}<figure><blockquote lang="uk">{{ example }}</blockquote><figcaption>{% t 'Створений приклад' %}</figcaption></figure>{% endfor %}
+  {% if reading.adverb.derivation %}<h3>{% t 'Значення твірного прикметника у СУМ' %}</h3><ul>{% for d in reading.adverb.derivation %}<li><a href="{{ d.url }}">{{ d.lemma }}</a> · {{ d.definition }}</li>{% endfor %}</ul>{% endif %}
+  {% if reading.adverb %}<details class="fold"><summary>{% t 'Як перевіряли це значення' %}</summary>
     {% for role, vote in reading.adverb.relation_votes.items %}<div class="review-item">
-      {% if role == 'a' %}<strong>Перший перегляд</strong><p>{{ reading.adverb.review_rationales.a }}</p>{% else %}<strong>Другий перегляд</strong><p>{{ reading.adverb.review_rationales.b }}</p>{% endif %}
+      {% if role == 'a' %}<strong>{% t 'Перший перегляд' %}</strong><p>{{ reading.adverb.review_rationales.a }}</p>{% else %}<strong>{% t 'Другий перегляд' %}</strong><p>{{ reading.adverb.review_rationales.b }}</p>{% endif %}
       {% if vote.target %}<p>{{ vote.type|relation_name }} · <a href="{% url 'concept' vote.target.concept_id %}">{{ vote.target.lemma }}</a></p>{% endif %}<p>{{ vote.rationale }}</p>
     </div>{% endfor %}</details>{% endif %}
-  {% with ref=reading.reference %}{% if ref %}<p><strong>Англійське значення для порівняння</strong> · <span lang="en">{{ ref.lemmas|join:", " }}</span></p>
+  {% with ref=reading.reference %}{% if ref %}<p><strong>{% t 'Англійське значення для порівняння' %}</strong> · <span lang="en">{{ ref.lemmas|join:", " }}</span></p>
     <p><a href="{{ pwn_release }}">PWN 3.1</a> · {{ ref.id }} · <a href="https://globalwordnet.github.io/cili/{{ ref.ili|urlencode:'' }}">ILI {{ ref.ili }}</a></p>
-    <ul>{% for item in ref.related_records %}<li><a href="{{ item.url }}">{{ item.resource|source_name }} · {{ item.identifier }}</a> · за {{ item.via }}</li>{% endfor %}</ul>
+    <ul>{% for item in ref.related_records %}<li><a href="{{ item.url }}">{{ item.resource|source_name }} · {{ item.identifier }}</a> {% t '· за' %} {{ item.via }}</li>{% endfor %}</ul>
   {% endif %}{% endwith %}</section>
 {% endfor %}
 {% if data.examples %}
-  <section class="detail-block"><h2>Приклади вживання</h2>{% for item in data.examples %}<figure>
-    <blockquote>{{ item.text }}</blockquote><figcaption>{% if item.origin == 'constructed' %}Створений приклад{% elif item.origin == 'adapted' %}Адаптований приклад{% else %}Засвідчений приклад{% endif %}
-    {% if item.attribution %} · {{ item.attribution }}{% endif %}{% if item.url %} · <a href="{{ item.url }}">{{ item.source|source_name|default:"Джерело" }}</a>{% elif item.source %} · {{ item.source|source_name }}{% endif %}</figcaption>
+  <section class="detail-block"><h2>{% t 'Приклади вживання' %}</h2>{% for item in data.examples %}<figure>
+    <blockquote lang="uk">{{ item.text }}</blockquote><figcaption>{% if item.origin == 'constructed' %}{% t 'Створений приклад' %}{% elif item.origin == 'adapted' %}{% t 'Адаптований приклад' %}{% else %}{% t 'Засвідчений приклад' %}{% endif %}
+    {% if item.attribution %} · {{ item.attribution }}{% endif %}{% if item.url %} · <a href="{{ item.url }}">{{ item.source|source_name|default:source_label }}</a>{% elif item.source %} · {{ item.source|source_name }}{% endif %}</figcaption>
   </figure>{% endfor %}</section>
 {% endif %}
 {% if data.evidence %}
-  <details class="fold"><summary>Джерела, враховані під час перевірки</summary><p>Матеріал міг підтвердити значення або допомогти відхилити відповідник.</p><ul>
-    {% for item in data.evidence %}<li>{{ item.source_name|source_name }} · {% if item.url %}<a href="{{ item.url }}">{{ item.source_key|default:"Джерело" }}</a>{% else %}{{ item.source_key|default:"Джерело" }}{% endif %} · {{ item.role }}
+  <details class="fold"><summary>{% t 'Джерела, враховані під час перевірки' %}</summary><p>{% t 'Матеріал міг підтвердити значення або допомогти відхилити відповідник.' %}</p><ul>
+    {% for item in data.evidence %}<li>{{ item.source_name|source_name }} · {% if item.url %}<a href="{{ item.url }}">{{ item.source_key|default:source_label }}</a>{% else %}{{ item.source_key|default:source_label }}{% endif %} · {{ item.role }}
       {% if item.detail %}<p>{{ item.detail }}</p>{% endif %}</li>{% endfor %}
   </ul></details>
 {% endif %}
 {% if data.decisions %}
-  <details class="fold"><summary>Перевірені пари</summary><ul>
+  <details class="fold"><summary>{% t 'Перевірені пари' %}</summary><ul>
     {% for pair in data.decisions %}<li>{{ pair.status|pair_outcome }} · <a href="{% url 'concept' pair.left.concept_id %}">{{ pair.left.lemma }}</a> / <a href="{% url 'concept' pair.right.concept_id %}">{{ pair.right.lemma }}</a>
-      {% with review=pair.verb_review %}{% if review %}<details><summary>Як перевіряли «{{ review.left.lemma }}» і «{{ review.right.lemma }}»</summary>
-        <strong>Перший перегляд</strong><p>{{ review.review_a.rationale }}</p><p>{{ review.review_a.diagnostic }}</p>
-        <strong>Другий перегляд</strong><p>{{ review.review_b.rationale }}</p><p>{{ review.review_b.diagnostic }}</p>
-        {% with aspect=review.aspect_check %}{% if aspect %}<strong>Додаткова перевірка видової пари</strong><p>{{ aspect.aspect_pair_rationale }}</p>
-          <p>«{{ review.left.lemma }}» → «{{ review.right.lemma }}» · {{ aspect.left_rationale }}</p>{% if aspect.left_counterexample %}<blockquote>{{ aspect.left_counterexample }}</blockquote>{% endif %}
-          <p>«{{ review.right.lemma }}» → «{{ review.left.lemma }}» · {{ aspect.right_rationale }}</p>{% if aspect.right_counterexample %}<blockquote>{{ aspect.right_counterexample }}</blockquote>{% endif %}
+      {% with review=pair.verb_review %}{% if review %}<details><summary>{% t 'Як перевіряли «{left}» і «{right}»' left=review.left.lemma right=review.right.lemma %}</summary>
+        <strong>{% t 'Перший перегляд' %}</strong><p>{{ review.review_a.rationale }}</p><p>{{ review.review_a.diagnostic }}</p>
+        <strong>{% t 'Другий перегляд' %}</strong><p>{{ review.review_b.rationale }}</p><p>{{ review.review_b.diagnostic }}</p>
+        {% with aspect=review.aspect_check %}{% if aspect %}<strong>{% t 'Додаткова перевірка видової пари' %}</strong><p>{{ aspect.aspect_pair_rationale }}</p>
+          <p>«{{ review.left.lemma }}» → «{{ review.right.lemma }}» · {{ aspect.left_rationale }}</p>{% if aspect.left_counterexample %}<blockquote lang="uk">{{ aspect.left_counterexample }}</blockquote>{% endif %}
+          <p>«{{ review.right.lemma }}» → «{{ review.left.lemma }}» · {{ aspect.right_rationale }}</p>{% if aspect.right_counterexample %}<blockquote lang="uk">{{ aspect.right_counterexample }}</blockquote>{% endif %}
         {% endif %}{% endwith %}
       </details>{% endif %}{% endwith %}
       {% if pair.evidence %}<ul>{% for item in pair.evidence %}<li>{% if item.url %}<a href="{{ item.url }}">{{ item.source|source_name }}</a>{% else %}{{ item.source|source_name }}{% endif %} · {{ item.selector }}</li>{% endfor %}</ul>{% endif %}

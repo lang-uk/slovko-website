@@ -2,6 +2,7 @@
 import json
 
 from django.urls import reverse
+from django.utils.translation import get_language, override
 
 SCRIPT_ESCAPES = str.maketrans({"<": r"\u003c", ">": r"\u003e", "&": r"\u0026"})
 
@@ -16,9 +17,12 @@ def concept_json_ld(row, trail, origin, citations):
         "@type": "BreadcrumbList", "@id": url + "#breadcrumbs",
         "name": " › ".join(item["name"] for item in items), "itemListElement": items,
     }
+    with override("uk"):
+        term_url = origin + reverse("concept", args=[row.pk])
+        concept_set = origin + reverse("browse")
     term = {
-        "@type": "DefinedTerm", "@id": url + "#term", "url": url, "termCode": row.pk,
-        "description": row.definition, "inDefinedTermSet": origin + reverse("browse"),
+        "@type": "DefinedTerm", "@id": term_url + "#term", "url": term_url, "termCode": row.pk,
+        "description": row.definition, "inDefinedTermSet": concept_set,
     }
     if row.label_kind == "lemma":
         term["name"] = row.label
@@ -26,7 +30,7 @@ def concept_json_ld(row, trail, origin, citations):
         if aliases:
             term["alternateName"] = aliases
     page = {
-        "@type": "WebPage", "@id": url, "url": url, "inLanguage": "uk",
+        "@type": "WebPage", "@id": url, "url": url, "inLanguage": get_language(),
         "breadcrumb": {"@id": breadcrumbs["@id"]}, "mainEntity": {"@id": term["@id"]},
     }
     if citations:
