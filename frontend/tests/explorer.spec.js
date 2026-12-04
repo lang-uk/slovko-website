@@ -65,8 +65,8 @@ test('search a word, distinguish senses, follow a parent and return to the resul
 
 test('disconnected concepts remain searchable with local parents and no invented root', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('navigation', { name: 'Дерево іменників' }).getByRole('link', { name: /Окремі гілки · 375 понять/ }).click();
-  await expect(page.getByRole('status')).toHaveText('375 понять');
+  await page.getByRole('navigation', { name: 'Дерево іменників' }).getByRole('link', { name: /Окремі гілки · 493 поняття/ }).click();
+  await expect(page.getByRole('status')).toHaveText('493 поняття');
   await page.getByRole('textbox').fill('робота');
   await page.getByRole('button', { name: 'Знайти' }).click();
   const exact = page.getByRole('region', { name: '«робота» · 3 значення' });

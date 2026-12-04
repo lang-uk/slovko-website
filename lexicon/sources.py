@@ -6,6 +6,7 @@ import json
 REVISION = "accepted3500-expansion-draft"
 MANIFEST = "cb3cfb018044bedabb5bc4d341fc3fc9fd27e8e86ce2ee9aa1bce7d9f6d1a205"
 FINAL = "a24d277844c1b199e52335d61aab822e5d115cd4dfd84cc2789531aca2d42797"
+COHORT_MANIFEST = "3ee58004b03804f916c4848de109c955e4a1699ba154818268b0d7564452f6c5"
 SELECTION = "dd357df9c9d688ced7f31975a490e18729d96d1e2d0c469b65f06b711c19888a"
 ASSESSMENTS = "550e858d08c2b08a32d273398b501adc1489e6a362451ac1d36c3010cb214100"
 
@@ -32,20 +33,41 @@ def take(row, names):
 
 
 def frozen_inputs(exports):
-    campaign = exports.parent
-    manifest = read_json(exports / "manifest.json", MANIFEST)
-    final = read_json(campaign / "independent-final/final.json", FINAL)
-    audit_file = campaign / "cohorts" / f"{final['cohort']:03}" / "receipt.json"
-    audit = read_json(audit_file, final["latest_audit_sha256"])
-    if not final["passed"] or final["campaign_state"] != "complete" or manifest["revision"] != REVISION:
-        raise ValueError("Expected the completed, independently verified 3,500-concept release")
+    raw = (exports / "manifest.json").read_bytes()
+    digest = hashlib.sha256(raw).hexdigest()
+    if digest not in {MANIFEST, COHORT_MANIFEST}:
+        raise ValueError("Checksum mismatch: manifest.json")
+    manifest = json.loads(raw)
+    if digest == COHORT_MANIFEST:
+        verification = manifest["files"]["receipt.json"]
+        audit = read_json(exports / "receipt.json", verification)
+        if (manifest["cohort"] != audit["cohort"] or manifest["graph_sha256"] != audit["graph_file_sha256"]
+                or manifest["audited_new_nodes"] != audit["audited_new_nodes"]):
+            raise ValueError("Noun cohort differs from its audit")
+        verified_at = audit["at"]
+        counts = manifest["counts"]
+        baseline = exports
+    else:
+        campaign = exports.parent
+        verification = FINAL
+        final = read_json(campaign / "independent-final/final.json", verification)
+        if not final["passed"] or final["campaign_state"] != "complete" or manifest["revision"] != REVISION:
+            raise ValueError("Expected the independently verified noun release")
+        audit_file = campaign / "cohorts" / f"{final['cohort']:03}" / "receipt.json"
+        audit = read_json(audit_file, final["latest_audit_sha256"])
+        verified_at = final["verified_at"]
+        counts = final["exports"]["xml"]
+        baseline = campaign / "baseline/revision"
     for filename in ("synsets.jsonl", "csv/ukwn_pending_relations.csv", "csv/ukwn_evidence_links.csv"):
         check_file(exports / filename, manifest["files"][filename])
     with (exports / "synsets.jsonl").open(encoding="utf-8") as stream:
         nodes = [json.loads(line) for line in stream]
-    if len(nodes) != 3500 or len({n["id"] for n in nodes}) != len(nodes) or any(n["pos"] != "n" for n in nodes):
+    ids = {n["id"] for n in nodes}
+    if (len(nodes) != manifest["nodes"] or len(ids) != len(nodes) or any(n["pos"] != "n" for n in nodes)
+            or not set(audit["new_node_ids"]) <= ids):
         raise ValueError("Invalid noun synset inventory")
-    baseline = campaign / "baseline/revision"
-    return (nodes, manifest, final, audit,
+    metadata = {**take(manifest, "revision rights_review expert_gold"), "exported_at": manifest["at"],
+                "verified_at": verified_at, "manifest_sha256": digest, "verification_sha256": verification}
+    return (nodes, metadata, counts, audit,
             read_json(baseline / "selection.json", SELECTION),
             read_json(baseline / "assessment-report.json", ASSESSMENTS))

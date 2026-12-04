@@ -102,7 +102,7 @@
         <p>{% t 'Це публічна дослідницька версія Словка. Найближчим часом ми плануємо опублікувати повний набір даних.' %}</p>
         <p>{% t 'Для наукових досліджень повний набір уже доступний за запитом.' %} <a href="https://lang.org.ua/{{ language }}/contacts/">{% t 'Надішліть запит через контактну форму Lang-UK.' %}</a></p>
       </section>
-      <p>{% t 'Іменниковий випуск охоплює {total} понять. Для {rooted} із них перевірено шлях до кореня «сутність». Решту {separate} можна знайти в пошуку та переглянути їхні місцеві зв’язки.' total=release.stats.nodes|number rooted=release.stats.connected|number separate=release.stats.disconnected|number %}</p>
+      <p>{% t 'Іменниковий випуск охоплює {concepts}. Для {rooted} із них перевірено шлях до кореня «сутність». Решту {separate} можна знайти в пошуку та переглянути їхні місцеві зв’язки.' concepts=release.stats.nodes|concept_count rooted=release.stats.connected|number separate=release.stats.disconnected|number %}</p>
       {% if release.pilots %}<ul>{% for pilot in release.pilots %}<li><a href="{{ prefix }}/browse?pos={{ pilot.pos }}">{{ pilot.pos|part_name }}</a> · {{ pilot.concepts|concept_count }}, {{ pilot.senses|word_senses }}.</li>{% endfor %}</ul>{% endif %}
       <p>{% t 'Слова, визначення й зв’язки переглянули мовні моделі. Це дослідницька чернетка, що потребує фахової перевірки.' %}</p>
       <p><a href="/api/v1/dataset">{% t 'Походження й підрахунки в API' %}</a> · <a href="{{ prefix }}/news/launch/">{% t 'Оголошення про запуск' %}</a></p>

@@ -85,8 +85,8 @@ class Dataset(Schema):
     revision: str
     exported_at: datetime
     verified_at: datetime
-    manifest_sha256: str
-    verification_sha256: str
+    manifest_sha256: str = Field(description="SHA-256 маніфесту імпортованого іменникового знімка.")
+    verification_sha256: str = Field(description="SHA-256 протоколу аудиту когорти або незалежного фінального звіту для завершеного випуску.")
     resource_sha256: dict[str, str] = Field(description="Відбитки додаткових словників. Порожній об’єкт для імпорту лише з кампанії.")
     rights_review: Literal["deferred"] = Field(description="Стан перевірки прав у зафіксованому маніфесті цієї ревізії.")
     public_edition: bool = Field(description="Чи обслуговує запит публічна версія сайту.")

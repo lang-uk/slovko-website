@@ -18,10 +18,13 @@ from lexicon.models import Release, Synset
 from lexicon.resources import source_link, web_url
 from lexicon.schemas import Detail
 from lexicon.search import SUMMARY_FIELDS, normalize
+from lexicon.sources import frozen_inputs
 
 DEFAULT_ROOT = Path(__file__).resolve().parents[2] / "slovko"
 SOURCE = Path(os.environ.get("SLOVKO_ROOT", DEFAULT_ROOT))
-EXPORTS = Path(os.environ.get("SLOVKO_EXPORTS", SOURCE / "experiments/expansion/campaigns/accepted3500-astra-20261125/exports"))
+LAUNCH_EXPORTS = SOURCE / "experiments/expansion/campaigns/accepted3500-astra-20261125/exports"
+COHORT = Path("accepted4000-astra-20261203/cohorts/015")
+EXPORTS = Path(os.environ.get("SLOVKO_EXPORTS", Path(__file__).resolve().parents[1] / ".qa/noun-exports" / COHORT / "exports"))
 ROOT = "ukwn-00001740-n"
 BASE = "/api/v1"
 
@@ -72,7 +75,7 @@ class ReleaseTests(TestCase):
         xml = ET.fromstring(self.client.get("/sitemap.xml").content)
         locations = [e.text for e in xml.iter("{http://www.sitemaps.org/schemas/sitemap/0.9}loc")]
         concepts = {origin + "/concept/" + key for key in Synset.objects.values_list("id", flat=True)}
-        self.assertEqual(len(concepts), 9580)
+        self.assertEqual(len(concepts), 9924)
         self.assertEqual(len(locations), len(set(locations)))
         self.assertEqual(set(locations), concepts | {origin + path for path in ("/", "/about", "/browse", "/news/launch/")})
         feed = self.client.get("/feed.xml")
@@ -149,7 +152,7 @@ class ReleaseTests(TestCase):
         self.assertContains(results, 'href="/concept/ukwn-13173519-n"')
         self.assertContains(results, 'href="/concept/ukwn-04195686-n"')
         self.assertIn("noindex", results.headers["X-Robots-Tag"])
-        self.assertContains(self.client.get("/browse", {"filter": "disconnected"}), "375")
+        self.assertContains(self.client.get("/browse", {"filter": "disconnected"}), "493")
         missing = self.client.get("/concept/missing")
         self.assertContains(missing, "Поняття не знайдено", status_code=404)
         self.assertIn("noindex", missing.headers["X-Robots-Tag"])
@@ -218,8 +221,9 @@ class ReleaseTests(TestCase):
         self.assertEqual(self.detail(ROOT)["dataset_citations"], [])
         self.assertNotContains(self.client.get("/concept/" + ROOT), dataset["url"])
 
-        # Recreate the launch snapshot's identity from the two original frozen pilots.
+        # Recreate the launch identity from its independently verified nouns and two original pilots.
         release = Release.objects.get()
+        _, launch_nouns, *_ = frozen_inputs(LAUNCH_EXPORTS)
         launch = []
         launch_folders = {"v": "verb40_20261125", "a": "adj_clusters_20261125"}
         for pilot in release.metadata["pilots"]:
@@ -229,7 +233,7 @@ class ReleaseTests(TestCase):
             digests = {name: hashlib.sha256((SOURCE / "experiments" / folder / name).read_bytes()).hexdigest()
                        for name in pilot["source_sha256"] if name != "manifest.json"}
             launch.append({**pilot, "revision": folder, "source_sha256": digests})
-        release.metadata = {**release.metadata, "pilots": launch}
+        release.metadata = {**release.metadata, **launch_nouns, "pilots": launch}
         release.save(update_fields=["metadata"])
         for key in (ROOT, "ukv40-ss-v19", "ukadj-white-colour"):
             self.assertEqual(self.detail(key)["dataset_citations"], [dataset])
@@ -263,8 +267,14 @@ class ReleaseTests(TestCase):
                 elif e["rel_type"] in ("hyponym", "instance_hyponym"):
                     expected_parents[dst].add(src)
                     expected_children[src].add(dst)
-        audit = json.loads((EXPORTS.parent / "cohorts/022/receipt.json").read_text())["navigation"]
-        connected = set(audit["connected_ids"])
+        receipt = (SOURCE / "experiments/expansion/campaigns" / COHORT / "receipt.json").read_bytes()
+        self.assertEqual(Release.objects.get().metadata["verification_sha256"], hashlib.sha256(receipt).hexdigest())
+        audit = json.loads(receipt)
+        with (LAUNCH_EXPORTS / "synsets.jsonl").open() as stream:
+            baseline = {json.loads(line)["id"] for line in stream}
+        self.assertTrue(baseline.isdisjoint(audit["new_node_ids"]))
+        self.assertEqual(set(original), baseline | set(audit["new_node_ids"]))
+        connected = set(audit["navigation"]["connected_ids"])
         nouns = Synset.objects.filter(pos="n")
         self.assertSetEqual(set(nouns.values_list("id", flat=True)), set(original))
         for row in nouns.select_related("record").iterator():
@@ -295,13 +305,13 @@ class ReleaseTests(TestCase):
         meta = self.client.get(BASE + "/dataset").json()
         self.assertFalse(meta["expert_gold"])
         self.assertEqual(meta["rights_review"], "deferred")
-        self.assertEqual(meta["dictionary_coverage"], {"sum": 1949, "vesum": 2473, "ulif": 2440})
+        self.assertEqual(meta["dictionary_coverage"], {"sum": 2138, "vesum": 2707, "ulif": 2670})
         stats = meta["stats"]
-        self.assertEqual((stats["nodes"], stats["members"], stats["definitions"], stats["examples"]), (3500, 3793, 7213, 2634))
-        for scope, total in {"all": 3500, "members": 3046, "empty": 454, "disconnected": 375, "connected": 3125, "held": 11, "review": 28}.items():
+        self.assertEqual((stats["nodes"], stats["members"], stats["definitions"], stats["examples"]), (3844, 4206, 7970, 3044))
+        for scope, total in {"all": 3844, "members": 3363, "empty": 481, "disconnected": 493, "connected": 3351, "held": 11, "review": 28}.items():
             self.assertEqual(self.lookup(filter=scope, pos="n", limit=1)["total"], total)
         ids = []
-        for offset in range(0, 375, 100):
+        for offset in range(0, stats["disconnected"], 100):
             batch = self.lookup(filter="disconnected", offset=offset, limit=100)
             self.assertTrue(all(not n["connected"] for n in batch["items"]))
             ids.extend(n["id"] for n in batch["items"])
@@ -356,7 +366,7 @@ class ReleaseTests(TestCase):
 
     def test_pilot_search_coverage_and_stable_identifiers(self):
         meta = self.client.get(BASE + "/dataset").json()
-        self.assertEqual(self.lookup(limit=1)["total"], 9580)
+        self.assertEqual(self.lookup(limit=1)["total"], 9924)
         expected = {"v": (2049, 2050, {"accepted": 723, "rejected": 28, "pending": 152}),
                     "a": (2031, 2031, {"accepted": 628, "separate": 9, "pending": 176}),
                     "r": (2000, 2000, {"accepted": 908, "pending": 380})}
@@ -481,7 +491,7 @@ class ReleaseTests(TestCase):
         self.assertEqual(edge["type"], "hypernym")
 
     def test_read_only_api_paging_errors_and_openapi(self):
-        self.assertEqual(self.lookup(offset=9580)["items"], [])
+        self.assertEqual(self.lookup(offset=9924)["items"], [])
         for params in [{"limit": 0}, {"limit": 101}, {"offset": -1}, {"filter": "unknown"}, {"pos": "other"}, {"q": "a" * 201}]:
             self.assertEqual(self.client.get(BASE + "/synsets", params).status_code, 422)
         self.assertEqual(self.client.get(BASE + "/synsets/unknown").status_code, 404)
@@ -509,7 +519,7 @@ class ReleaseTests(TestCase):
              patch.object(Release.objects, "create", side_effect=RuntimeError("interrupted")):
             with self.assertRaisesRegex(RuntimeError, "interrupted"):
                 import_release(EXPORTS)
-        self.assertEqual(Synset.objects.count(), 9580)
+        self.assertEqual(Synset.objects.count(), 9924)
         self.assertEqual(self.detail(ROOT)["label"], "сутність")
         self.assertEqual(Release.objects.get().metadata, before)
 

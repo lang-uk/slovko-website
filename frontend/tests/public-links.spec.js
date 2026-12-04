@@ -27,7 +27,7 @@ test('the home page gives each part of speech a primary link in HTML and React',
       link.getAttribute('href'),
     ])), raw);
   for (const cards of versions) {
-    expect(cards).toEqual([['Іменники', '3 500 понять', '/browse?pos=n'],
+    expect(cards).toEqual([['Іменники', '3 844 поняття', '/browse?pos=n'],
       ['Дієслова', '2 049 понять', '/browse?pos=v'], ['Прикметники', '2 031 поняття', '/browse?pos=a'],
       ['Прислівники', '2 000 понять', '/browse?pos=r']]);
   }
@@ -41,6 +41,17 @@ test('the home page gives each part of speech a primary link in HTML and React',
   await page.getByRole('textbox').fill('раніше');
   await page.getByRole('button', { name: 'Знайти' }).click();
   await expect(page.getByRole('region', { name: '«раніше» · 4 значення' }).getByRole('link')).toHaveCount(4);
+});
+
+test('both audited senses of втеча are searchable and link to their broader concept', async ({ page }) => {
+  await page.goto('/browse?pos=n&q=втеча');
+  const readings = page.getByRole('region', { name: '«втеча» · 2 значення' });
+  const first = readings.getByRole('link', { name: /Самовільне залишення/ });
+  await expect(first).toHaveAttribute('href', /\/concept\/ukwn-00046918-n/);
+  await expect(readings.getByRole('link', { name: /уникнути переслідування/ })).toHaveAttribute('href', /\/concept\/ukwn-00059563-n/);
+  await first.click();
+  await page.getByRole('complementary', { name: 'Навігація ієрархією' }).getByRole('link', { name: 'відхід', exact: true }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('відхід');
 });
 
 test('the citation page offers research access in the server and interactive copy', async ({ page }) => {

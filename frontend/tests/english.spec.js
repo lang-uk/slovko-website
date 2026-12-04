@@ -29,12 +29,12 @@ test('search in English, follow a broader sense, and switch the current entry ba
 test('keep browse filters, pagination, and the citation anchor when switching languages', async ({ page }) => {
   await page.goto('/browse?pos=n&filter=disconnected&offset=20');
   await page.getByRole('link', { name: 'English', exact: true }).click();
-  await expect(page.getByRole('status')).toHaveText('375 concepts');
+  await expect(page.getByRole('status')).toHaveText('493 concepts');
   await expect(page.getByLabel('Part of speech')).toHaveValue('n');
   await expect(page.getByLabel('Show', { exact: true })).toHaveValue('disconnected');
-  await expect(page.getByRole('navigation', { name: 'Result pages' })).toContainText('Page 2 of 19');
+  await expect(page.getByRole('navigation', { name: 'Result pages' })).toContainText('Page 2 of 25');
   await page.getByRole('link', { name: 'Next', exact: true }).click();
-  await expect(page.getByRole('navigation', { name: 'Result pages' })).toContainText('Page 3 of 19');
+  await expect(page.getByRole('navigation', { name: 'Result pages' })).toContainText('Page 3 of 25');
   await page.getByRole('link', { name: 'How to cite', exact: true }).click();
   await page.locator('.release-panel').waitFor();
   await expect(page.getByRole('link', { name: 'Українська', exact: true })).toHaveAttribute('href', '/about#citations');

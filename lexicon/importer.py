@@ -9,7 +9,7 @@ from .models import Release, Synset, SynsetDetail
 from .pilots import project_pilots
 from .resources import ResourceIndex, build_evidence, source_link, web_url
 from .search import UK_ORDER, index_fields, normalize
-from .sources import FINAL, MANIFEST, csv_rows, frozen_inputs, take
+from .sources import csv_rows, frozen_inputs, take
 
 
 def editorial_note(value):
@@ -108,7 +108,7 @@ def pending_relations(exports):
 
 
 def project(exports, resources_root, pilots_root=None):
-    nodes, manifest, final, audit, selection, report = frozen_inputs(exports)
+    nodes, source, counts, audit, selection, report = frozen_inputs(exports)
     senses = {m["id"]: (n["id"], m["lexical_entry"]["lemma"]) for n in nodes for m in n["members"]}
     if len(senses) != sum(len(n["members"]) for n in nodes):
         raise ValueError("Duplicate sense ID")
@@ -196,7 +196,7 @@ def project(exports, resources_root, pilots_root=None):
 
         details.append(SynsetDetail(synset_id=key, payload={
             **take(node, "pos node_role lexicalized lexicalization_status artificial version confidence_score ili"),
-            "note": editorial_note(node["note"]), "revision": manifest["revision"],
+            "note": editorial_note(node["note"]), "revision": source["revision"],
             "members": members, "definitions": definitions, "examples": examples, "review": review,
             "parents": neighbors(parents[key]), "children": neighbors(children[key]),
             "root_path": [refs[i] for i in path],
@@ -205,16 +205,15 @@ def project(exports, resources_root, pilots_root=None):
             "evidence": evidence[key],
         }))
     stats["entries"] = len(entries)
-    if (stats["nodes"], stats["connected"], stats["disconnected"]) != (3500, 3125, 375):
-        raise ValueError("Coverage differs from the independently verified release")
-    counts = final["exports"]["xml"]
+    nav = audit["navigation"]
+    if (stats["nodes"], stats["connected"], stats["disconnected"]) != (
+            nav["active_nodes"], nav["root_connected"], nav["root_disconnected"]):
+        raise ValueError("Noun coverage differs from the audit")
     for metric, expected in (("members", "senses"), ("entries", "entries"), ("definitions", "definitions"), ("examples", "examples")):
         if stats[metric] != counts[expected]:
             raise ValueError(f"Lexical inventory mismatch: {metric}")
     metadata = {
-        "revision": manifest["revision"], "exported_at": manifest["at"], "verified_at": final["verified_at"],
-        "manifest_sha256": MANIFEST, "verification_sha256": FINAL, "resource_sha256": resource.versions,
-        "expert_gold": manifest["expert_gold"], "rights_review": manifest["rights_review"],
+        **source, "resource_sha256": resource.versions,
         "root": refs[audit["navigation"]["root"]], "stats": dict(stats), "pilots": pilots,
         "resource_coverage": dict(link_counts), "dictionary_coverage": dict(dictionary_counts),
     }
