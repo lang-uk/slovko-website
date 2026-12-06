@@ -22,9 +22,7 @@
   {% if view != 'launch' and view != 'api_docs' %}{% for src in assets.modules %}<script type="module" crossorigin src="{{ src }}"></script>{% endfor %}{% endif %}
 </head>
 <body>
-<div class="memorial" lang="en" data-nosnippet>
-  <p class="wrap">In memory of <strong>Daryna Nedozym</strong> and her daughter <strong>Ruslana</strong>, who were killed by russia on <time datetime="2026-09-02">2 September 2026</time>.</p>
-</div>
+{% include "lexicon/memorial/"|add:language|add:".html" %}
 <div id="root">
   <a class="skip" href="#main">{% t 'До вмісту' %}</a>
   <header class="site-header"><div class="wrap header-inner">

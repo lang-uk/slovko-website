@@ -107,7 +107,10 @@ class ReleaseTests(TestCase):
             self.assertEqual(crumbs["itemListElement"][0]["name"], home)
             self.assertEqual(term["@id"], origin + path + "#term")
             self.assertIn("Плоский виріб", term["description"])
-            self.assertContains(response, "Daryna Nedozym", count=1)
+            self.assertContains(response, f'<div class="memorial" lang="{lang}" data-nosnippet>', count=1)
+            self.assertContains(response, "Дарини Недозим" if lang == "uk" else "Daryna Nedozym", count=1)
+            date = "2 грудня 2026 року" if lang == "uk" else "2 December 2026"
+            self.assertContains(response, f'<time datetime="2026-12-02">{date}</time>', count=1)
         missing = self.client.get("/en/concept/no-such-concept")
         self.assertContains(missing, "Concept not found", status_code=404)
         self.assertEqual(missing.headers["X-Robots-Tag"], "noindex, follow")

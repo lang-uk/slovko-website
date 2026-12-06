@@ -1,20 +1,25 @@
 import { test, expect } from '@playwright/test';
 
-test('the memorial dedication is visible on the explorer and the launch page', async ({ page }) => {
-  const dedication = 'In memory of Daryna Nedozym and her daughter Ruslana, who were killed by russia on 2 September 2026.';
-  for (const path of ['/', '/concept/ukwn-04195686-n', '/news/launch/']) {
-    const response = await page.goto(path);
-    const initial = await page.evaluate(html => new DOMParser().parseFromString(html, 'text/html')
-      .querySelector('.memorial p')?.textContent, await response.text());
-    expect(initial).toBe(dedication);
-    if (path !== '/news/launch/') await page.locator('.site-header .api-link').waitFor();
-    const banner = page.locator('.memorial');
-    await expect(banner).toHaveText(dedication);
-    await expect(banner).toHaveAttribute('lang', 'en');
-    await expect(banner.locator('time')).toHaveAttribute('datetime', '2026-09-02');
-    await expect(banner).toBeInViewport();
-  }
-});
+for (const [language, prefix, dedication] of [
+  ['uk', '', 'Пам’яті Дарини Недозим та її доньки Руслани, яких росія вбила 2 грудня 2026 року.'],
+  ['en', '/en', 'In memory of Daryna Nedozym and her daughter Ruslana, who were killed by russia on 2 December 2026.'],
+]) {
+  test(`the ${language} memorial is visible in the page HTML and in the browser`, async ({ page }) => {
+    for (const path of ['/', '/concept/ukwn-04195686-n', '/news/launch/', '/api/v1/docs']) {
+      const response = await page.goto(prefix + path);
+      const initial = await page.evaluate(html => new DOMParser().parseFromString(html, 'text/html')
+        .querySelector('.memorial p')?.textContent, await response.text());
+      expect(initial).toBe(dedication);
+      if (path === '/' || path.startsWith('/concept/')) await page.locator('.site-header .api-link').waitFor();
+      const banner = page.locator('.memorial');
+      await expect(banner).toHaveCount(1);
+      await expect(banner).toHaveText(dedication);
+      await expect(banner).toHaveAttribute('lang', language);
+      await expect(banner.locator('time')).toHaveAttribute('datetime', '2026-12-02');
+      await expect(banner).toBeInViewport();
+    }
+  });
+}
 
 test('the home page gives each part of speech a primary link in HTML and React', async ({ page, isMobile }) => {
   const response = await page.goto('/');
