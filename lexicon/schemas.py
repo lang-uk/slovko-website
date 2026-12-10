@@ -79,6 +79,15 @@ class Publication(Schema):
     license: str | None = Field(description="Ідентифікатор SPDX для файлів запису. null, якщо ліцензію ще не обрано.")
 
 
+class DataLicense(Schema):
+    status: Literal["proposed"] = Field(description="Стан пропозиції щодо ліцензії власного внеску Словка.")
+    identifier: str = Field(description="Ідентифікатор SPDX запропонованої ліцензії.")
+    scope: Literal["slovko_original_contributions"] = Field(description="Власні тлумачення та смислові зв’язки в межах прав Словка. Права на цитати належать відповідним правовласникам.")
+    url: str = Field(description="Умови запропонованої ліцензії Creative Commons.")
+    princeton_wordnet_license_url: str = Field(description="Умови використання матеріалу Princeton WordNet.")
+    policy_url: str = Field(description="Постійна адреса примітки Словка про дані й цитати.")
+
+
 class Dataset(Schema):
     publications: list[Publication] = Field(description="Архівні публікації для цитування даних цієї збірки та програмного забезпечення.")
     archived_datasets: list[Publication] = Field(description="Опубліковані знімки даних з іншим складом. Кожен DOI стосується вказаної версії.")
@@ -89,6 +98,7 @@ class Dataset(Schema):
     verification_sha256: str = Field(description="SHA-256 протоколу аудиту когорти або незалежного фінального звіту для завершеного випуску.")
     resource_sha256: dict[str, str] = Field(description="Відбитки додаткових словників. Порожній об’єкт для імпорту лише з кампанії.")
     rights_review: Literal["deferred"] = Field(description="Стан перевірки прав у зафіксованому маніфесті цієї ревізії.")
+    data_license: DataLicense = Field(description="Поточна пропозиція Словка щодо використання власного внеску.")
     public_edition: bool = Field(description="Чи обслуговує запит публічна версія сайту.")
     expert_gold: bool = Field(description="Чи має випуск статус експертного еталона.")
     root: ConceptRef
@@ -280,6 +290,12 @@ class Detail(ConceptCard):
     review: Review
 
 
+class QuotedWork(Schema):
+    author: str
+    title: str
+    url: str = Field(description="Посилання на першоджерело літературної цитати.")
+
+
 class PilotCitation(Schema):
     source: Literal["sum", "ukwikt", "mph", "pol"]
     key: dict[str, str | int]
@@ -287,10 +303,11 @@ class PilotCitation(Schema):
     selector: str = Field(description="JSON Pointer до точного місця у словниковому записі.")
     text: str | None
     url: str | None
-    example: str | None = None
-    attribution: str | None = None
+    example: str | None = Field(None, description="Уривок для публічної картки. Повний словниковий приклад визначає example_selector.")
+    attribution: str | None = Field(None, description="Атрибуція, збережена у словниковому джерелі.")
     example_selector: str | None = None
     example_provenance: Literal["attested"] | None = Field(None, description="Походження цитати зі словникового запису.")
+    quoted_work: QuotedWork | None = Field(None, description="Автор, назва й посилання на твір, коли його вдалося встановити.")
 
 
 class CaseCitation(PilotCitation):

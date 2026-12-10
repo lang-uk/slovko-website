@@ -40,11 +40,14 @@ function ReadingEvidence({ reading }) {
   const adverb = reading.adverb;
   return <section className="detail-block">
     <h2>{t('Словникові джерела')}{reading.grammar && <> · {reading.grammar.stressed_lemma}</>}</h2>
-    <ul className="plain-list">{reading.evidence.map(e => <li key={e.source + e.line + e.selector}>
+    <ul className="plain-list">{reading.evidence.map((e, index) => <li key={e.source + e.line + e.selector}>
       <strong>{e.url ? <a href={e.url}>{sourceNames[e.source]}</a> : sourceNames[e.source]}</strong>
       <p lang="uk">{e.text}</p>
-      {e.example && <figure className="pilot-example"><blockquote lang="uk">{e.example}</blockquote>
-        <figcaption>{t('Засвідчений приклад ·')} {e.attribution}</figcaption></figure>}
+      {e.example && <figure className="pilot-example"><blockquote lang="uk" cite={e.quoted_work?.url || e.url || undefined}>{e.example}</blockquote>
+        <figcaption>{t('Засвідчений приклад ·')} {e.quoted_work
+          ? <span lang="uk">{e.quoted_work.author}, <cite><a href={e.quoted_work.url}>«{e.quoted_work.title}»</a></cite></span>
+          : e.attribution}{e.url && <> · <a href={e.url}>{sourceNames[e.source]}
+            {index === 0 && reading.source_sense_number != null && ', ' + t('значення {number}', { number: reading.source_sense_number })}</a></>}</figcaption></figure>}
       <small className="subtle">{t('Запис')} {Object.values(e.key).join(', ')} · <code>{e.selector}</code></small>
     </li>)}</ul>
     {reading.constructed_examples?.map(example => <figure className="pilot-example" key={example}>

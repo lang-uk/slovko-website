@@ -66,12 +66,35 @@ test('the citation page offers research access in the server and interactive cop
   const versions = await page.evaluate(html => [new DOMParser().parseFromString(html, 'text/html'), document].map(doc => {
     const section = doc.querySelector('section[aria-labelledby="publication-status"]');
     return { heading: section.querySelector('h2').textContent, paragraphs: Array.from(section.querySelectorAll('p'), p => p.textContent),
-      contact: section.querySelector('a').href, rights: /ліцензі|перевірк[аиу] прав|обмежено доступ/i.test(doc.querySelector('main').textContent) };
+      contact: section.querySelector('a').href, rights: /ліцензі|перевірк[аиу] прав|обмежено доступ/i.test(section.textContent) };
   }), raw);
   expect(versions[0]).toEqual(versions[1]);
   expect(versions[0]).toMatchObject({ heading: 'Статус публікації', contact: 'https://lang.org.ua/uk/contacts/', rights: false });
   expect(versions[0].paragraphs.join(' ')).toContain('повний набір уже доступний за запитом');
 });
+
+for (const [prefix, heading, sense] of [
+  ['', 'Ліцензія даних і цитати', 'значення 2'],
+  ['/en', 'Data license and quotations', 'sense 2'],
+]) {
+  test(`read the rights notice and follow the literary quotation in ${heading}`, async ({ page, request }) => {
+    const { data_license: proposal } = await (await request.get('/api/v1/dataset')).json();
+    expect([proposal.status, proposal.identifier, proposal.scope]).toEqual(['proposed', 'CC-BY-4.0', 'slovko_original_contributions']);
+    await page.goto(prefix + '/about#citations');
+    await page.locator('.release-panel').waitFor();
+    await page.getByRole('main').getByRole('link', { name: heading }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(heading);
+    await expect(page.getByRole('main').getByRole('link', { name: 'CC BY 4.0' })).toHaveAttribute('href', prefix ? proposal.url : proposal.url + 'deed.uk');
+    await page.getByRole('link', { name: 'ненароком', exact: true }).click();
+    const card = await (await request.get('/api/v1/synsets/ukadv-ss-av0863')).json();
+    const quote = card.readings[0].evidence[0];
+    const figure = page.locator('figure').filter({ hasText: 'Євген Гуцало' });
+    await expect(figure.locator('blockquote')).toHaveText('боїшся оступитись чи ненароком ударити глечиком об дерево');
+    await expect(figure.locator('blockquote')).toHaveAttribute('cite', quote.quoted_work.url);
+    await expect(figure.getByRole('link', { name: '«Княжа гора»' })).toHaveAttribute('href', quote.quoted_work.url);
+    await expect(figure.getByRole('link', { name: new RegExp(sense) })).toHaveAttribute('href', quote.url);
+  });
+}
 
 function sourceUrls(record) {
   if (!record || typeof record !== 'object') return [];
@@ -123,9 +146,10 @@ test('read an attributed example and follow adjective, verb and adverb relations
     const figures = await page.evaluate(html => [new DOMParser().parseFromString(html, 'text/html'), document]
       .map(doc => Array.from(doc.querySelectorAll('figure'), figure => ({
         text: figure.querySelector('blockquote')?.textContent, credit: figure.querySelector('figcaption')?.textContent,
+        source: figure.querySelector('figcaption a:last-child')?.href,
       }))), raw);
     for (const version of figures) {
-      expect(version).toContainEqual({ text: quote.example, credit: 'Засвідчений приклад · ' + quote.attribution });
+      expect(version).toContainEqual({ text: quote.example, credit: expect.stringContaining('Засвідчений приклад · ' + quote.attribution), source: quote.url });
     }
     await page.getByRole('complementary').locator('a[href="/concept/' + target + '"]').click();
     await expect(page).toHaveURL(new RegExp('/concept/' + target + '$'));

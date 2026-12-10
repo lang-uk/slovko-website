@@ -1,0 +1,5 @@
+{% load lexical %}
+<figure class="pilot-example">
+  <blockquote lang="uk"{% if item.quoted_work %} cite="{{ item.quoted_work.url }}"{% elif item.url %} cite="{{ item.url }}"{% endif %}>{{ item.example }}</blockquote>
+  <figcaption>{% t 'Засвідчений приклад ·' %} {% if item.quoted_work %}<span lang="uk">{{ item.quoted_work.author }}, <cite><a href="{{ item.quoted_work.url }}">«{{ item.quoted_work.title }}»</a></cite></span>{% else %}{{ item.attribution }}{% endif %}{% if item.url %} · <a href="{{ item.url }}">{{ item.source|source_name }}{% if sense_number %}, {% t 'значення {number}' number=sense_number %}{% endif %}</a>{% endif %}</figcaption>
+</figure>

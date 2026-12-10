@@ -19,6 +19,7 @@ urlpatterns += i18n_patterns(
     path("concept/<str:concept_id>", public.concept, name="concept"),
     path("browse", public.browse, name="browse"),
     path("about", public.about, name="about"),
+    path("data-license", public.data_license, name="data-license"),
     path("news/launch/", public.launch, name="launch"),
     path("sitemap.xml", public.sitemap, name="sitemap"),
     path("feed.xml", public.feed, name="feed"),

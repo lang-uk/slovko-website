@@ -45,7 +45,7 @@
   <section class="detail-block"><h2>{% t 'Словникові джерела ·' %} {{ reading.lemma }}</h2><ul>
     {% for item in reading.evidence %}<li>{% if item.url %}<a href="{{ item.url }}">{{ item.source|source_name }}</a>{% else %}{{ item.source|source_name }}{% endif %}
       {% if item.text %}<p lang="uk">{{ item.text }}</p>{% endif %}
-      {% if item.example %}<figure><blockquote lang="uk">{{ item.example }}</blockquote><figcaption>{% t 'Засвідчений приклад ·' %} {{ item.attribution }}</figcaption></figure>{% endif %}
+      {% if item.example %}{% if forloop.first %}{% include 'lexicon/pilot_quotation.html' with item=item sense_number=reading.source_sense_number only %}{% else %}{% include 'lexicon/pilot_quotation.html' with item=item only %}{% endif %}{% endif %}
     </li>{% endfor %}
   </ul>
   {% for example in reading.constructed_examples %}<figure><blockquote lang="uk">{{ example }}</blockquote><figcaption>{% t 'Створений приклад' %}</figcaption></figure>{% endfor %}
@@ -62,8 +62,8 @@
 {% endfor %}
 {% if data.examples %}
   <section class="detail-block"><h2>{% t 'Приклади вживання' %}</h2>{% for item in data.examples %}<figure>
-    <blockquote lang="uk">{{ item.text }}</blockquote><figcaption>{% if item.origin == 'constructed' %}{% t 'Створений приклад' %}{% elif item.origin == 'adapted' %}{% t 'Адаптований приклад' %}{% else %}{% t 'Засвідчений приклад' %}{% endif %}
-    {% if item.attribution %} · {{ item.attribution }}{% endif %}{% if item.url %} · <a href="{{ item.url }}">{{ item.source|source_name|default:source_label }}</a>{% elif item.source %} · {{ item.source|source_name }}{% endif %}</figcaption>
+    <blockquote lang="{{ item.language }}"{% if item.url %} cite="{{ item.url }}"{% endif %}>{{ item.text }}</blockquote><figcaption>{% if item.origin == 'constructed' %}{% t 'Створений приклад' %}{% elif item.origin == 'adapted' %}{% t 'Адаптований приклад' %}{% else %}{% t 'Засвідчений приклад' %}{% endif %}
+    {% if item.attribution %} · {{ item.attribution }}{% elif item.origin == 'attested' %} · {% t 'Авторство потребує уточнення' %}{% endif %}{% if item.url %} · <a href="{{ item.url }}">{{ item.source|source_name|default:source_label }}</a>{% elif item.source %} · {{ item.source|source_name }}{% endif %}</figcaption>
   </figure>{% endfor %}</section>
 {% endif %}
 {% if data.evidence %}

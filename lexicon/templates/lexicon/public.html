@@ -19,7 +19,7 @@
   {% if json_ld %}<script type="application/ld+json">{{ json_ld|safe }}</script>{% endif %}
   {% for href in assets.styles %}<link rel="stylesheet" href="{{ href }}">{% endfor %}
   {% if view == 'api_docs' %}<link rel="stylesheet" href="{% static 'ninja/swagger-ui.css' %}">{% endif %}
-  {% if view != 'launch' and view != 'api_docs' %}{% for src in assets.modules %}<script type="module" crossorigin src="{{ src }}"></script>{% endfor %}{% endif %}
+  {% if view != 'launch' and view != 'api_docs' and view != 'data_license' %}{% for src in assets.modules %}<script type="module" crossorigin src="{{ src }}"></script>{% endfor %}{% endif %}
 </head>
 <body>
 {% include "lexicon/memorial/"|add:language|add:".html" %}
@@ -103,7 +103,9 @@
       <p>{% t 'Іменниковий випуск охоплює {concepts}. Для {rooted} із них перевірено шлях до кореня «сутність». Решту {separate} можна знайти в пошуку та переглянути їхні місцеві зв’язки.' concepts=release.stats.nodes|concept_count rooted=release.stats.connected|number separate=release.stats.disconnected|number %}</p>
       {% if release.pilots %}<ul>{% for pilot in release.pilots %}<li><a href="{{ prefix }}/browse?pos={{ pilot.pos }}">{{ pilot.pos|part_name }}</a> · {{ pilot.concepts|concept_count }}, {{ pilot.senses|word_senses }}.</li>{% endfor %}</ul>{% endif %}
       <p>{% t 'Слова, визначення й зв’язки переглянули мовні моделі. Це дослідницька чернетка, що потребує фахової перевірки.' %}</p>
-      <p><a href="/api/v1/dataset">{% t 'Походження й підрахунки в API' %}</a> · <a href="{{ prefix }}/news/launch/">{% t 'Оголошення про запуск' %}</a></p>
+      <p><a href="/api/v1/dataset">{% t 'Походження й підрахунки в API' %}</a> · <a href="{% url 'data-license' %}">{% t 'Ліцензія даних і цитати' %}</a> · <a href="{{ prefix }}/news/launch/">{% t 'Оголошення про запуск' %}</a></p>
+    {% elif view == 'data_license' %}
+      {% include 'lexicon/data_license.html' %}
     {% elif view == 'api_docs' %}
       <h1>{{ title }}</h1>
       <p><a href="{{ swagger.url }}">{% t 'Схема OpenAPI (JSON)' %}</a></p>
@@ -132,6 +134,6 @@
       <h1>{{ title }}</h1><p><a href="{{ prefix }}/browse">{% t 'До покажчика' %}</a></p>
     {% endif %}
   </main>
-  <footer><div class="wrap footer-inner"><a class="footer-brand" href="{{ prefix }}/">{% t 'Словко' %}</a><a href="{{ prefix }}/news/launch/">{% t 'Про запуск' %}</a><a href="{{ prefix }}/api/v1/docs">{% t 'Документація API' %}</a></div></footer>
+  <footer><div class="wrap footer-inner"><a class="footer-brand" href="{{ prefix }}/">{% t 'Словко' %}</a><a href="{% url 'data-license' %}">{% t 'Ліцензія даних і цитати' %}</a><a href="{{ prefix }}/news/launch/">{% t 'Про запуск' %}</a><a href="{{ prefix }}/api/v1/docs">{% t 'Документація API' %}</a></div></footer>
 </div></body>
 </html>

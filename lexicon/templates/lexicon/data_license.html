@@ -1,0 +1,25 @@
+{% load lexical %}
+<article class="data-policy">
+  <p class="crumb"><a href="{% url 'about' %}">{% t 'Про дані' %}</a></p>
+  <h1>{{ title }}</h1>
+  <section aria-labelledby="own-contributions">
+    <h2 id="own-contributions">{% t 'Власний внесок Словка' %}</h2>
+    <p>{% t 'Для власного внеску Словка в Український WordNet ми пропонуємо ліцензію CC BY 4.0. Це стосується українських тлумачень, які ми написали, та смислових зв’язків, які ми уклали, у межах прав, якими розпоряджається проєкт.' %}
+      <a href="{{ license_info.url }}{% if language == 'uk' %}deed.uk{% endif %}">CC BY 4.0</a></p>
+    <p>{% t 'Для матеріалів із Princeton WordNet діють його власні ліцензійні умови. Під час поширення цих матеріалів слід зберігати повідомлення про авторське право й умови Princeton.' %}
+      <a href="{{ license_info.princeton_wordnet_license_url }}">{% t 'Ліцензія Princeton WordNet' %}</a></p>
+  </section>
+  <section aria-labelledby="quotations">
+    <h2 id="quotations">{% t 'Літературні цитати у словнику' %}</h2>
+    <p>{% t 'У словниковій статті можна процитувати уривок із правомірно опублікованого твору, якщо він пояснює конкретне значення слова. Коли виконано передбачені законом умови цитування, окремого дозволу не потрібно. Ми позначаємо межі уривка й наводимо стільки тексту, скільки потрібно для пояснення.' %}
+      <a href="https://data.rada.gov.ua/ogd/zak/perv/text/d521966.htm">{% t 'Закон України «Про авторське право і суміжні права», ст. 1 і 22' %}</a> · <a href="https://www.wipo.int/edocs/pubdocs/en/wipo_pub_287-accessible1.pdf#page=17">{% t 'Бернська конвенція, ст. 10' %}</a></p>
+    <p>{% t 'Біля цитати вказуємо автора й джерело. Коли відомо, з якого твору взято уривок, додаємо його назву. Якщо приклад знайдено через словник, даємо посилання на відповідну статтю.' %}</p>
+    <p>{% t 'Права на позначені цитати належать відповідним правовласникам. Читачі можуть цитувати їх на підставах, передбачених законом.' %}
+      <a href="https://creativecommons.org/licenses/by/4.0/legalcode.en">{% t 'Умови Creative Commons щодо прав і винятків' %}</a></p>
+  </section>
+  <section aria-labelledby="quotation-example">
+    <h2 id="quotation-example">{% t 'Як це виглядає у статті' %}</h2>
+    <p><a href="{% url 'concept' example_concept %}" lang="uk">ненароком</a> · {% t 'У цьому значенні слово описує дію без наміру завдати шкоди.' %}</p>
+    {% include 'lexicon/pilot_quotation.html' with item=example sense_number=2 only %}
+  </section>
+</article>

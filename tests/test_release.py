@@ -77,7 +77,7 @@ class ReleaseTests(TestCase):
         concepts = {origin + "/concept/" + key for key in Synset.objects.values_list("id", flat=True)}
         self.assertEqual(len(concepts), 9924)
         self.assertEqual(len(locations), len(set(locations)))
-        self.assertEqual(set(locations), concepts | {origin + path for path in ("/", "/about", "/browse", "/news/launch/")})
+        self.assertEqual(set(locations), concepts | {origin + path for path in ("/", "/about", "/browse", "/data-license", "/news/launch/")})
         feed = self.client.get("/feed.xml")
         atom = {"a": "http://www.w3.org/2005/Atom"}
         root = ET.fromstring(feed.content)
@@ -205,7 +205,7 @@ class ReleaseTests(TestCase):
         self.assertContains(about, "Найближчим часом ми плануємо опублікувати повний набір даних.")
         self.assertContains(about, "Для наукових досліджень повний набір уже доступний за запитом.")
         self.assertContains(about, 'href="https://lang.org.ua/uk/contacts/"')
-        self.assertNotContains(about, "Ліцензі")
+        self.assertContains(about, 'href="/data-license">Ліцензія даних і цитати</a>')
         for r in records:
             self.assertEqual(r["authors"], [{"name": "Chaplynskyi, Dmytro", "url": "https://orcid.org/0009-0000-0869-0999"}])
             self.assertEqual(r["creators"], [r["authors"][0]["name"]])
@@ -255,6 +255,38 @@ class ReleaseTests(TestCase):
         response = self.client.get(f"{BASE}/synsets/{key}{suffix}")
         self.assertEqual(response.status_code, 200)
         return response.json()
+
+    def test_proposed_license_and_source_verified_quotation(self):
+        meta = self.client.get(BASE + "/dataset").json()
+        proposal = meta["data_license"]
+        self.assertEqual((proposal["status"], proposal["identifier"], proposal["scope"]),
+                         ("proposed", "CC-BY-4.0", "slovko_original_contributions"))
+        self.assertEqual(meta["rights_review"], "deferred")
+        self.assertIsNone(meta["archived_datasets"][0]["license"])
+        key = "ukadv-ss-av0863"
+        reading, = self.detail(key)["readings"]
+        quote, = reading["evidence"]
+        self.assertEqual(quote["example"], "боїшся оступитись чи ненароком ударити глечиком об дерево")
+        self.assertEqual((reading["source_sense_number"], quote["attribution"], quote["example_selector"]),
+                         (2, "(Є. Гуцало)", "/synsets/1/examples/2"))
+        work = quote["quoted_work"]
+        self.assertEqual((work["author"], work["title"]), ("Євген Гуцало", "Княжа гора"))
+        self.assertEqual(work["url"], "https://www.ukrlib.com.ua/books/printit.php?page=10&tid=822")
+        original = Synset.objects.get(pk=key).record.payload["readings"][0]["evidence"][0]["example"]
+        self.assertIn(quote["example"], original)
+        self.assertGreater(len(original), len(quote["example"]))
+        self.assertIsNone(self.detail("ukadv-ss-av0003")["readings"][0]["evidence"][0]["quoted_work"])
+        for prefix, title, terms in (("", "Ліцензія даних і цитати", "deed.uk"), ("/en", "Data license and quotations", "")):
+            policy = self.client.get(prefix + "/data-license")
+            self.assertContains(policy, f"<h1>{title}</h1>")
+            self.assertContains(policy, f'href="{proposal["url"]}{terms}"')
+            self.assertContains(policy, f'href="{proposal["princeton_wordnet_license_url"]}"')
+            self.assertContains(policy, f'href="{prefix}/concept/{key}"')
+            for page in (policy, self.client.get(prefix + "/concept/" + key)):
+                self.assertContains(page, quote["example"])
+                self.assertNotContains(page, original)
+                self.assertContains(page, f'cite="{work["url"].replace("&", "&amp;")}"')
+                self.assertContains(page, f'href="{quote["url"]}"')
 
     def test_every_record_matches_the_frozen_lexical_inventory_and_navigation(self):
         with (EXPORTS / "synsets.jsonl").open() as stream:

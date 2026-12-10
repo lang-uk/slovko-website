@@ -53,6 +53,7 @@ export default function About({ release }) {
       <dl>{stats.map(([label, count, url]) => <div key={label}><dt><a href={url}>{label}</a></dt><dd>{format(count)}</dd></div>)}</dl>
       <h3>{t('Ревізія')}</h3><code>{data.revision}</code><p>{t('Перевірено')} {new Intl.DateTimeFormat(locale, { dateStyle: 'long' }).format(new Date(data.verified_at))}</p>
       <a href={ROOT_API + '/dataset'}>{t('Метадані випуску (JSON)')}</a>
+      <p><a href={pageUrl('/data-license')}>{t('Ліцензія даних і цитати')}</a></p>
     </aside></div>
   </div>;
 }

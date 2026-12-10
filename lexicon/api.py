@@ -6,6 +6,7 @@ from ninja.responses import Status
 from ninja.renderers import JSONRenderer
 
 from .citations import archived_datasets_for, publications_for
+from .data_policy import DATA_LICENSE, public_detail
 from .models import Release, Synset
 from .schemas import ConceptDetail, Dataset, Error, Navigation, Page, ValidationError
 from .search import Filter, PartOfSpeech, SUMMARY_FIELDS, search
@@ -16,7 +17,7 @@ class UkrainianJSON(JSONRenderer):
 
 
 api = NinjaAPI(
-    title="Словко · API", version="1.3.0", renderer=UkrainianJSON(),
+    title="Словко · API", version="1.4.0", renderer=UkrainianJSON(),
     docs=Swagger(settings={"validatorUrl": None}),
     description=(
         "Український ворднет з іменниками, дієсловами, прикметниками й прислівниками. API для читання, без ключа. "
@@ -47,7 +48,7 @@ def dataset(request):
     info = Release.objects.values_list("metadata", flat=True).first()
     if not info:
         return Status(503, UNAVAILABLE)
-    return {**info, "public_edition": settings.PUBLIC_EDITION, "publications": publications_for(info),
+    return {**info, "data_license": DATA_LICENSE, "public_edition": settings.PUBLIC_EDITION, "publications": publications_for(info),
             "archived_datasets": archived_datasets_for(info)}
 
 
@@ -94,7 +95,7 @@ def synset(request, concept_id: str = Path(..., description="Сталий ID, н
     row = get_record(concept_id)
     if isinstance(row, Status):
         return row
-    return {**{field: getattr(row, field) for field in SUMMARY_FIELDS}, **row.record.payload,
+    return {**{field: getattr(row, field) for field in SUMMARY_FIELDS}, **public_detail(row.record.payload),
             "dataset_citations": Release.dataset_citations()}
 
 

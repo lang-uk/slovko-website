@@ -10,6 +10,7 @@ from django.utils.text import Truncator
 from django.utils.translation import get_language, override
 
 from .citations import archived_datasets_for, publications_for
+from .data_policy import DATA_LICENSE, EXAMPLE, EXAMPLE_CONCEPT, public_detail
 from .entrypoints import frontend_assets
 from .graph import HIERARCHY
 from .i18n import text
@@ -72,7 +73,7 @@ def concept(request, concept_id):
             return unavailable(request)
         return page(request, "error", "Поняття не знайдено", status=404)
 
-    data = row.record.payload
+    data = public_detail(row.record.payload)
     heading = row.label if row.label_kind == "lemma" else text("Поняття за описом")
     title = heading + " — " + Truncator(row.definition).chars(80)
     trail = [(text("Словко"), reverse("home")), (text("Покажчик понять"), reverse("browse")),
@@ -128,6 +129,12 @@ def about(request):
                 dataset_published=any(r["kind"] == "dataset" for r in current))
 
 
+def data_license(request):
+    return page(request, "data_license", "Ліцензія даних і цитати",
+                "Запропонована ліцензія для власного внеску Словка, умови Princeton WordNet і походження літературних цитат.",
+                license_info=DATA_LICENSE, example=EXAMPLE, example_concept=EXAMPLE_CONCEPT)
+
+
 def launch(request):
     return page(request, "launch", LAUNCH_TITLE, LAUNCH_SUMMARY, published=LAUNCH_DATE)
 
@@ -153,7 +160,7 @@ def sitemap(request):
     def add(path):
         ET.SubElement(ET.SubElement(root, "url"), "loc").text = ORIGIN + path
 
-    for name in ("home", "browse", "about", "launch"):
+    for name in ("home", "browse", "about", "data-license", "launch"):
         add(reverse(name))
     for concept_id in Synset.objects.order_by("id").values_list("id", flat=True).iterator():
         add(reverse("concept", args=(concept_id,)))

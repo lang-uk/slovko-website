@@ -171,8 +171,8 @@ export default function Concept({ route }) {
           <ul className="plain-list">{rest.map(d => <li key={d.id}><strong>{node.members.find(m => m.id === d.source_sense_id)?.lemma || t('Загальне тлумачення')}</strong><p lang="uk">{d.text}</p></li>)}</ul>
         </Fold>}
         {node.examples.length > 0 && <section className="detail-block examples"><h2>{t('Приклади вживання')}</h2>
-          {node.examples.map(e => <figure key={e.id}><blockquote lang="uk">{e.text}</blockquote>
-            <figcaption>{origins[e.origin]}{e.attribution && ' · ' + e.attribution}
+          {node.examples.map(e => <figure key={e.id}><blockquote lang={e.language} cite={e.url || undefined}>{e.text}</blockquote>
+            <figcaption>{origins[e.origin]}{e.attribution ? ' · ' + e.attribution : e.origin === 'attested' && ' · ' + t('Авторство потребує уточнення')}
               {e.source && <> · {e.url ? <a href={e.url} rel="noreferrer">{sourceNames[e.source] || e.source}</a> : sourceNames[e.source] || e.source}</>}
             </figcaption></figure>)}</section>}
         <Related node={node} context={context} />

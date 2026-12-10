@@ -53,6 +53,7 @@ function App({ route }) {
     </main>
     <footer><div className="wrap footer-inner"><a className="footer-brand" href={pageUrl('/')}>{t('Словко')}</a><span>{t('Українська лексико-семантична мережа')}</span>
       {release.data?.publications?.length > 0 ? <a href={pageUrl('/about#citations')}>{t('Як цитувати')}</a> : <a href={pageUrl('/about')}>{t('Про випуск')}</a>}
+      <a href={pageUrl('/data-license')}>{t('Ліцензія даних і цитати')}</a>
       <a href={pageUrl('/news/launch/')}>{t('Про запуск')}</a><a href={pageUrl(ROOT_API + '/docs')}>{t('Документація API')}</a></div></footer>
   </>;
 }
