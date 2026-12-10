@@ -51,6 +51,7 @@
   "Дата публікації цієї версії в Zenodo.": "Publication date of this version on Zenodo.",
   "DOI конкретної опублікованої версії в Zenodo.": "DOI of this specific Zenodo version.",
   "Постійне посилання через doi.org.": "Permanent doi.org link.",
+  "Пряме посилання на файл для публічного завантаження, якщо воно відоме.": "Direct link to the publicly downloadable file, when available.",
   "Доступ до завантаження файлів на Zenodo.": "Access to downloadable files on Zenodo.",
   "Ідентифікатор SPDX для файлів запису. null, якщо ліцензію ще не обрано.": "SPDX identifier for the record’s files, or null if a licence has yet to be chosen.",
   "Посилання на профіль автора, наприклад ORCID.": "Author profile link, for example an ORCID.",

@@ -198,14 +198,16 @@ class ReleaseTests(TestCase):
         records = response.json()["archived_datasets"] + response.json()["publications"]
         self.assertEqual([(r["kind"], r["doi"], r["files_access"], r["license"]) for r in records], [
             ("dataset", "10.5281/zenodo.24724244", "restricted", None),
-            ("dataset", "10.5281/zenodo.25028497", "restricted", None),
+            ("dataset", "10.5281/zenodo.25028497", "open", None),
             ("software", "10.5281/zenodo.24724246", "open", "MIT"),
         ])
         about = self.client.get("/about")
         self.assertContains(about, "Набір даних іншого випуску")
         self.assertContains(about, "Цей випуск даних опубліковано в Zenodo.")
-        self.assertContains(about, "Для наукових досліджень повний набір уже доступний за запитом.")
-        self.assertContains(about, 'href="https://lang.org.ua/uk/contacts/"')
+        download = response.json()["publications"][0]["download_url"]
+        self.assertEqual(download, "https://zenodo.org/records/25028497/files/slovko-wordnet-2026-12-10-10080.zip?download=1")
+        self.assertContains(about, f'href="{download}">Завантажити повний набір даних із Zenodo</a>')
+        self.assertIsNone(response.json()["archived_datasets"][0]["download_url"])
         self.assertContains(about, 'href="/data-license">Ліцензія даних і цитати</a>')
         for r in records:
             self.assertEqual(r["authors"], [{"name": "Chaplynskyi, Dmytro", "url": "https://orcid.org/0009-0000-0869-0999"}])
@@ -241,6 +243,9 @@ class ReleaseTests(TestCase):
             launch.append({**pilot, "revision": folder, "source_sha256": digests})
         release.metadata = {**release.metadata, **launch_nouns, "pilots": launch}
         release.save(update_fields=["metadata"])
+        historical_about = self.client.get("/about")
+        self.assertContains(historical_about, 'href="https://lang.org.ua/uk/contacts/"')
+        self.assertNotContains(historical_about, current["download_url"])
         for key in (ROOT, "ukv40-ss-v19", "ukadj-white-colour"):
             self.assertEqual(self.detail(key)["dataset_citations"], [dataset])
             card = self.client.get("/concept/" + key)

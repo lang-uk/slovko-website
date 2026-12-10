@@ -76,6 +76,7 @@ class Publication(Schema):
     doi: str = Field(description="DOI конкретної опублікованої версії в Zenodo.")
     url: str = Field(description="Постійне посилання через doi.org.")
     files_access: Literal["open", "restricted"] = Field(description="Доступ до завантаження файлів на Zenodo.")
+    download_url: str | None = Field(default=None, description="Пряме посилання на файл для публічного завантаження, якщо воно відоме.")
     license: str | None = Field(description="Ідентифікатор SPDX для файлів запису. null, якщо ліцензію ще не обрано.")
 
 

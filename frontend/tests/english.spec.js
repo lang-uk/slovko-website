@@ -38,8 +38,9 @@ test('keep browse filters, pagination, and the citation anchor when switching la
   await page.getByRole('link', { name: 'How to cite', exact: true }).click();
   await page.locator('.release-panel').waitFor();
   await expect(page.getByRole('link', { name: 'Українська', exact: true })).toHaveAttribute('href', '/about#citations');
-  await expect(page.getByRole('region', { name: 'Publication status' })).toContainText('available on request for research purposes');
-  await expect(page.getByRole('link', { name: /contact form/ })).toHaveAttribute('href', 'https://lang.org.ua/en/contacts/');
+  const status = page.getByRole('region', { name: 'Publication status' });
+  await expect(status.getByRole('link', { name: 'Download the full dataset from Zenodo' })).toHaveAttribute('href',
+    'https://zenodo.org/records/25028497/files/slovko-wordnet-2026-12-10-10080.zip?download=1');
 });
 
 test('read adverb evidence and navigate the English API documentation', async ({ page }) => {

@@ -4,7 +4,7 @@ test.afterEach(async ({ page }) => {
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBeTruthy();
 });
 
-test('find the dataset and software DOIs and request the full research dataset', async ({ page }) => {
+test('find the dataset and software DOIs and download the full research dataset', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('link', { name: 'Як цитувати', exact: true }).click();
   const citations = page.getByRole('region', { name: 'Як цитувати Словко' });
@@ -16,7 +16,7 @@ test('find the dataset and software DOIs and request the full research dataset',
   await expect(software.getByRole('link', { name: /^DOI / })).toHaveAttribute('href', 'https://doi.org/10.5281/zenodo.24724246');
   const status = page.getByRole('region', { name: 'Статус публікації' });
   await expect(status).toContainText('Цей випуск даних опубліковано в Zenodo.');
-  await expect(status.getByRole('link')).toHaveAttribute('href', 'https://lang.org.ua/uk/contacts/');
+  await expect(status.getByRole('link', { name: 'Завантажити повний набір даних із Zenodo' })).toHaveAttribute('href', 'https://zenodo.org/records/25028497/files/slovko-wordnet-2026-12-10-10080.zip?download=1');
 });
 
 test.describe('public HTML', () => {
@@ -114,7 +114,7 @@ test('empty, error and pagination states, plus Ukrainian coverage copy', async (
   await expect(page.getByRole('heading', { name: 'Поняття не знайдено' })).toBeVisible();
   await page.getByRole('navigation', { name: 'Головна навігація' }).getByText('Про дані').click();
   await expect(page.getByRole('heading', { name: 'Хто перевіряв значення' })).toBeVisible();
-  await expect(page.getByText(/Для наукових досліджень повний набір уже доступний за запитом/)).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Завантажити повний набір даних із Zenodo' })).toBeVisible();
 });
 
 test('API documentation and the client work with local resources only', async ({ page }) => {

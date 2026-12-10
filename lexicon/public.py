@@ -126,7 +126,7 @@ def about(request):
     archived = archived_datasets_for(release)
     return page(request, "about", "Про дані", "Покриття українського WordNet і стан фахової перевірки.",
                 release=release, publications=current + archived, archived_datasets=archived,
-                dataset_published=any(r["kind"] == "dataset" for r in current))
+                dataset_publication=next((r for r in current if r["kind"] == "dataset"), None))
 
 
 def data_license(request):

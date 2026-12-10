@@ -24,7 +24,8 @@
         "publication_date": "2026-12-10",
         "version": "2026-12-10",
         "doi": "10.5281/zenodo.25028497",
-        "files_access": "restricted",
+        "files_access": "open",
+        "download_url": "https://zenodo.org/records/25028497/files/slovko-wordnet-2026-12-10-10080.zip?download=1",
         "license": null
       }
     ]

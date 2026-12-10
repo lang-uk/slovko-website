@@ -59,18 +59,18 @@ test('both audited senses of втеча are searchable and link to their broader
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('відхід');
 });
 
-test('the citation page offers research access in the server and interactive copy', async ({ page }) => {
+test('the citation page offers the direct archive download in the server and interactive copy', async ({ page }) => {
   const response = await page.goto('/about#citations');
   const raw = await response.text();
   await page.locator('.release-panel').waitFor();
   const versions = await page.evaluate(html => [new DOMParser().parseFromString(html, 'text/html'), document].map(doc => {
     const section = doc.querySelector('section[aria-labelledby="publication-status"]');
     return { heading: section.querySelector('h2').textContent, paragraphs: Array.from(section.querySelectorAll('p'), p => p.textContent),
-      contact: section.querySelector('a').href, rights: /ліцензі|перевірк[аиу] прав|обмежено доступ/i.test(section.textContent) };
+      download: section.querySelector('a').href, rights: /ліцензі|перевірк[аиу] прав|обмежено доступ/i.test(section.textContent) };
   }), raw);
   expect(versions[0]).toEqual(versions[1]);
-  expect(versions[0]).toMatchObject({ heading: 'Статус публікації', contact: 'https://lang.org.ua/uk/contacts/', rights: false });
-  expect(versions[0].paragraphs.join(' ')).toContain('повний набір уже доступний за запитом');
+  expect(versions[0]).toMatchObject({ heading: 'Статус публікації', download: 'https://zenodo.org/records/25028497/files/slovko-wordnet-2026-12-10-10080.zip?download=1', rights: false });
+  expect(versions[0].paragraphs.join(' ')).toContain('Завантажити повний набір даних із Zenodo');
 });
 
 for (const [prefix, heading, sense] of [
