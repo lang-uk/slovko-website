@@ -3,9 +3,13 @@ import csv
 import hashlib
 import json
 
-REVISION = "accepted3500-expansion-draft"
-MANIFEST = "cb3cfb018044bedabb5bc4d341fc3fc9fd27e8e86ce2ee9aa1bce7d9f6d1a205"
-FINAL = "a24d277844c1b199e52335d61aab822e5d115cd4dfd84cc2789531aca2d42797"
+# Manifest checksum -> (release revision, independent final verification checksum).
+FINAL_RELEASES = {
+    "cb3cfb018044bedabb5bc4d341fc3fc9fd27e8e86ce2ee9aa1bce7d9f6d1a205": (
+        "accepted3500-expansion-draft", "a24d277844c1b199e52335d61aab822e5d115cd4dfd84cc2789531aca2d42797"),
+    "75749f6ad21c228da6d31c3aa6d505e8eb437330496b12faaa715011e17ec9ef": (
+        "accepted4000-expansion-draft", "5427cb85b221935a9ea10ddc2898e68bb43628415e2da5560fbab4114591f856"),
+}
 COHORT_MANIFEST = "3ee58004b03804f916c4848de109c955e4a1699ba154818268b0d7564452f6c5"
 SELECTION = "dd357df9c9d688ced7f31975a490e18729d96d1e2d0c469b65f06b711c19888a"
 ASSESSMENTS = "550e858d08c2b08a32d273398b501adc1489e6a362451ac1d36c3010cb214100"
@@ -35,7 +39,7 @@ def take(row, names):
 def frozen_inputs(exports):
     raw = (exports / "manifest.json").read_bytes()
     digest = hashlib.sha256(raw).hexdigest()
-    if digest not in {MANIFEST, COHORT_MANIFEST}:
+    if digest != COHORT_MANIFEST and digest not in FINAL_RELEASES:
         raise ValueError("Checksum mismatch: manifest.json")
     manifest = json.loads(raw)
     if digest == COHORT_MANIFEST:
@@ -49,9 +53,9 @@ def frozen_inputs(exports):
         baseline = exports
     else:
         campaign = exports.parent
-        verification = FINAL
+        revision, verification = FINAL_RELEASES[digest]
         final = read_json(campaign / "independent-final/final.json", verification)
-        if not final["passed"] or final["campaign_state"] != "complete" or manifest["revision"] != REVISION:
+        if not final["passed"] or final["campaign_state"] != "complete" or manifest["revision"] != revision:
             raise ValueError("Expected the independently verified noun release")
         audit_file = campaign / "cohorts" / f"{final['cohort']:03}" / "receipt.json"
         audit = read_json(audit_file, final["latest_audit_sha256"])

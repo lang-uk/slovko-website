@@ -32,7 +32,7 @@ test('the home page gives each part of speech a primary link in HTML and React',
       link.getAttribute('href'),
     ])), raw);
   for (const cards of versions) {
-    expect(cards).toEqual([['Іменники', '3 844 поняття', '/browse?pos=n'],
+    expect(cards).toEqual([['Іменники', '4 000 понять', '/browse?pos=n'],
       ['Дієслова', '2 049 понять', '/browse?pos=v'], ['Прикметники', '2 031 поняття', '/browse?pos=a'],
       ['Прислівники', '2 000 понять', '/browse?pos=r']]);
   }

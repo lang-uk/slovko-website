@@ -1,7 +1,7 @@
 SLOVKO_ROOT ?= $(abspath ../slovko)
 NOUN_COHORT := accepted4000-astra-20261203/cohorts/015
 COHORT_EXPORTS := $(CURDIR)/.qa/noun-exports/$(NOUN_COHORT)/exports
-SLOVKO_EXPORTS ?= $(COHORT_EXPORTS)
+SLOVKO_EXPORTS ?= $(SLOVKO_ROOT)/experiments/expansion/campaigns/accepted4000-astra-20261203/exports
 PORT ?= 8765
 export SLOVKO_ROOT SLOVKO_EXPORTS
 

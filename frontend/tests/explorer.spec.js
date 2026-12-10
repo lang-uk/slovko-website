@@ -8,13 +8,14 @@ test('find the dataset and software DOIs and request the full research dataset',
   await page.goto('/');
   await page.getByRole('link', { name: 'Як цитувати', exact: true }).click();
   const citations = page.getByRole('region', { name: 'Як цитувати Словко' });
-  const data = citations.getByRole('listitem').filter({ hasText: 'Набір даних' });
+  const data = citations.getByRole('listitem').filter({ has: page.getByText('Набір даних', { exact: true }) });
+  const archived = citations.getByRole('listitem').filter({ hasText: 'Набір даних іншого випуску' });
   const software = citations.getByRole('listitem').filter({ hasText: 'Код сайту та API' });
-  await expect(data).toContainText('Набір даних іншого випуску');
-  await expect(data.getByRole('link', { name: /^DOI / })).toHaveAttribute('href', 'https://doi.org/10.5281/zenodo.24724244');
+  await expect(data.getByRole('link', { name: /^DOI / })).toHaveAttribute('href', 'https://doi.org/10.5281/zenodo.25028497');
+  await expect(archived.getByRole('link', { name: /^DOI / })).toHaveAttribute('href', 'https://doi.org/10.5281/zenodo.24724244');
   await expect(software.getByRole('link', { name: /^DOI / })).toHaveAttribute('href', 'https://doi.org/10.5281/zenodo.24724246');
   const status = page.getByRole('region', { name: 'Статус публікації' });
-  await expect(status).toContainText('Найближчим часом ми плануємо опублікувати повний набір даних.');
+  await expect(status).toContainText('Цей випуск даних опубліковано в Zenodo.');
   await expect(status.getByRole('link')).toHaveAttribute('href', 'https://lang.org.ua/uk/contacts/');
 });
 
@@ -42,8 +43,8 @@ test('search a word, distinguish senses, follow a parent and return to the resul
   await expect(page.locator('html')).toHaveAttribute('lang', 'uk');
   await page.getByRole('textbox').fill('лист');
   await page.getByRole('textbox').press('Enter');
-  const exact = page.getByRole('region', { name: '«лист» · 2 значення' });
-  await expect(exact.getByRole('link')).toHaveCount(2);
+  const exact = page.getByRole('region', { name: '«лист» · 3 значення' });
+  await expect(exact.getByRole('link')).toHaveCount(3);
   await expect(exact).toContainText('орган');
   await exact.getByRole('link', { name: /Плоский виріб/ }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('лист');
@@ -57,7 +58,7 @@ test('search a word, distinguish senses, follow a parent and return to the resul
   await page.reload();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('артефакт');
   await page.getByRole('link', { name: 'До результатів пошуку' }).click();
-  await expect(exact.getByRole('link')).toHaveCount(2);
+  await expect(exact.getByRole('link')).toHaveCount(3);
   await page.goBack();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('артефакт');
   expect(errors).toEqual([]);
@@ -65,8 +66,8 @@ test('search a word, distinguish senses, follow a parent and return to the resul
 
 test('disconnected concepts remain searchable with local parents and no invented root', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('navigation', { name: 'Дерево іменників' }).getByRole('link', { name: /Окремі гілки · 493 поняття/ }).click();
-  await expect(page.getByRole('status')).toHaveText('493 поняття');
+  await page.getByRole('navigation', { name: 'Дерево іменників' }).getByRole('link', { name: /Окремі гілки · 544 поняття/ }).click();
+  await expect(page.getByRole('status')).toHaveText('544 поняття');
   await page.getByRole('textbox').fill('робота');
   await page.getByRole('button', { name: 'Знайти' }).click();
   const exact = page.getByRole('region', { name: '«робота» · 3 значення' });

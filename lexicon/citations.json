@@ -13,6 +13,20 @@
         "files_access": "restricted",
         "license": null
       }
+    ],
+    "4392e6d7e6670979b24fa93ec10231dca102c5b52749d61adbd1bcb635323f09": [
+      {
+        "kind": "dataset",
+        "title": "Словко (Slovko) — набір даних українського WordNet",
+        "authors": [
+          {"name": "Chaplynskyi, Dmytro", "url": "https://orcid.org/0009-0000-0869-0999"}
+        ],
+        "publication_date": "2026-12-10",
+        "version": "2026-12-10",
+        "doi": "10.5281/zenodo.25028497",
+        "files_access": "restricted",
+        "license": null
+      }
     ]
   },
   "software": [

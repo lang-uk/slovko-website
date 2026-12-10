@@ -6,6 +6,7 @@ export default function About({ release }) {
   const data = release.data;
   if (!data) return <div className="wrap inner-page"><RequestState result={release} /></div>;
   const s = data.stats;
+  const datasetPublished = data.publications.some(record => record.kind === 'dataset');
   const archived = data.archived_datasets || [];
   const publications = [...data.publications, ...archived];
   const stats = [
@@ -22,14 +23,14 @@ export default function About({ release }) {
     <div className="about-grid"><div>
       {publications.length > 0 && <section id="citations" aria-labelledby="citations-heading">
         <h2 id="citations-heading">{t('Як цитувати Словко')}</h2>
-        {!data.publications.some(r => r.kind === 'dataset') && <p>{t('Цей випуск даних поки що не має DOI. На окреме значення можна послатися за постійною адресою картки.')}</p>}
+        {!datasetPublished && <p>{t('Цей випуск даних поки що не має DOI. На окреме значення можна послатися за постійною адресою картки.')}</p>}
         <ul>{publications.map(record => <li key={record.doi}>
           <strong>{archived.includes(record) ? t('Набір даних іншого випуску') : record.kind === 'dataset' ? t('Набір даних') : t('Код сайту та API')}</strong><br />
           <Citation record={record} />
         </li>)}</ul>
       </section>}
       <section aria-labelledby="publication-status"><h2 id="publication-status">{t('Статус публікації')}</h2>
-        <p>{t('Це публічна дослідницька версія Словка. Найближчим часом ми плануємо опублікувати повний набір даних.')}</p>
+        <p>{t(datasetPublished ? 'Це публічна дослідницька версія Словка. Цей випуск даних опубліковано в Zenodo.' : 'Це публічна дослідницька версія Словка. Найближчим часом ми плануємо опублікувати повний набір даних.')}</p>
         <p>{t('Для наукових досліджень повний набір уже доступний за запитом.')} <a href={'https://lang.org.ua/' + language + '/contacts/'}>{t('Надішліть запит через контактну форму Lang-UK.')}</a></p>
       </section>
       <section><h2>{t('Іменниковий випуск')}</h2><p>{t('Іменникова частина словника охоплює {concepts}. Загальна кількість значень слів у цих поняттях — {members}. Вона охоплює лише частину української лексики. Порядок у покажчику залежить від місця в дереві, а в пошуку — від збігу із запитом.', { concepts: conceptCount(s.nodes), members: format(s.members) })}</p>

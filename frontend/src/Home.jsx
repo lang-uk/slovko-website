@@ -11,7 +11,7 @@ const collections = {
 
 function LeafExample() {
   return <figure className="word-diagram h-feed">
-    <figcaption className="p-name"><span className="figure-symbol"><Network size={16} aria-hidden="true" /></span> {t('Одне слово, два значення')}</figcaption>
+    <figcaption className="p-name"><span className="figure-symbol"><Network size={16} aria-hidden="true" /></span> {t('Одне слово, різні значення')}</figcaption>
     <div className="diagram-inner">
       <a className="diagram-word" href={browse({ q: 'лист' })}><span lang="uk">лист</span></a>
       <div className="fork" aria-hidden="true"><i /><i /></div>

@@ -15,7 +15,7 @@ async function readItems(page, path, ready, status = 200) {
 test('the home page introduces two independently identifiable senses of лист', async ({ page, baseURL }) => {
   const [feed] = await readItems(page, '/', '.word-diagram');
   expect(feed.type).toEqual(['h-feed']);
-  expect(feed.properties.name).toEqual(['Одне слово, два значення']);
+  expect(feed.properties.name).toEqual(['Одне слово, різні значення']);
   expect(feed.children).toEqual([
     ['ukwn-13173519-n', 'листок', 'орган рослини'], ['ukwn-04195686-n', 'аркуш', 'плоский виріб'],
   ].map(([id, name, summary]) => {
@@ -71,7 +71,7 @@ test('the search feed preserves distinct senses, their definitions and permanent
       } };
     }));
     if (query === 'q=лист') {
-      expect(feed.children.filter(entry => entry.properties.name.includes('лист'))).toHaveLength(2);
+      expect(feed.children.filter(entry => entry.properties.name.includes('лист'))).toHaveLength(3);
       await expect(page.locator('.result-row').first()).toHaveAttribute('href', /\?q=/);
     }
   }
@@ -81,7 +81,9 @@ test('each Zenodo citation exposes its own DOI and its author’s ORCID', async 
   const items = await readItems(page, '/about#citations', '.release-panel');
   const release = await (await request.get('/api/v1/dataset')).json();
   const publications = [...release.publications, ...release.archived_datasets];
-  expect(items).toHaveLength(2);
+  expect(publications.map(record => record.doi)).toEqual([
+    '10.5281/zenodo.25028497', '10.5281/zenodo.24724246', '10.5281/zenodo.24724244',
+  ]);
   expect(items).toHaveLength(publications.length);
   publications.forEach((record, index) => {
     const { type, properties } = items[index];

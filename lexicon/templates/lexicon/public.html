@@ -45,7 +45,7 @@
           <a href="{% url 'concept' release.root.id %}">{% t 'Від кореня «сутність»' %}</a>
           <a href="{{ prefix }}/browse?pos=n&amp;filter=disconnected">{% t 'Окремі гілки ·' %} {{ release.stats.disconnected|concept_count }}</a>
         </nav></section>{% endif %}
-      <figure class="h-feed"><figcaption class="p-name">{% t 'Одне слово, два значення' %}</figcaption>
+      <figure class="h-feed"><figcaption class="p-name">{% t 'Одне слово, різні значення' %}</figcaption>
         <p>{% t 'Спробуйте «лист». Це може бути' %} <span class="h-entry"><a class="u-url u-uid" href="{{ prefix }}/concept/ukwn-13173519-n"><span class="p-name" lang="uk">листок</span></a> (<span class="p-summary">{% t 'орган рослини' %}</span>)</span>
           {% t 'або' %} <span class="h-entry"><a class="u-url u-uid" href="{{ prefix }}/concept/ukwn-04195686-n"><span class="p-name" lang="uk">аркуш</span></a> (<span class="p-summary">{% t 'плоский виріб' %}</span>)</span>.</p>
       </figure>
@@ -97,7 +97,7 @@
           {% include "lexicon/citation.html" with record=record only %}</li>{% endfor %}
         </ul></section>{% endif %}
       <section aria-labelledby="publication-status"><h2 id="publication-status">{% t 'Статус публікації' %}</h2>
-        <p>{% t 'Це публічна дослідницька версія Словка. Найближчим часом ми плануємо опублікувати повний набір даних.' %}</p>
+        <p>{% if dataset_published %}{% t 'Це публічна дослідницька версія Словка. Цей випуск даних опубліковано в Zenodo.' %}{% else %}{% t 'Це публічна дослідницька версія Словка. Найближчим часом ми плануємо опублікувати повний набір даних.' %}{% endif %}</p>
         <p>{% t 'Для наукових досліджень повний набір уже доступний за запитом.' %} <a href="https://lang.org.ua/{{ language }}/contacts/">{% t 'Надішліть запит через контактну форму Lang-UK.' %}</a></p>
       </section>
       <p>{% t 'Іменниковий випуск охоплює {concepts}. Для {rooted} із них перевірено шлях до кореня «сутність». Решту {separate} можна знайти в пошуку та переглянути їхні місцеві зв’язки.' concepts=release.stats.nodes|concept_count rooted=release.stats.connected|number separate=release.stats.disconnected|number %}</p>
