@@ -19,7 +19,11 @@
   {% if json_ld %}<script type="application/ld+json">{{ json_ld|safe }}</script>{% endif %}
   {% for href in assets.styles %}<link rel="stylesheet" href="{{ href }}">{% endfor %}
   {% if view == 'api_docs' %}<link rel="stylesheet" href="{% static 'ninja/swagger-ui.css' %}">{% endif %}
-  {% if view != 'launch' and view != 'api_docs' and view != 'data_license' %}{% for src in assets.modules %}<script type="module" crossorigin src="{{ src }}"></script>{% endfor %}{% endif %}
+  {% if view == 'data_guide' %}
+    <script defer src="{% static 'lexicon/data-guide.js' %}"></script>
+  {% elif view != 'launch' and view != 'api_docs' and view != 'data_license' %}
+    {% for src in assets.modules %}<script type="module" crossorigin src="{{ src }}"></script>{% endfor %}
+  {% endif %}
 </head>
 <body>
 {% include "lexicon/memorial/"|add:language|add:".html" %}
@@ -97,7 +101,9 @@
           {% include "lexicon/citation.html" with record=record only %}
           {% if record in archived_datasets and record.files_access == 'open' and record.download_url %}<br><a href="{{ record.download_url }}">{% t 'Завантажити ZIP із Zenodo' %}</a>{% endif %}
         </li>{% endfor %}
-        </ul></section>{% endif %}
+        </ul>
+        <p><a href="{% url 'data-guide' %}">{% t 'Як працювати з архівом · SQLite, JSONL і Python (wn)' %}</a></p>
+      </section>{% endif %}
       <section aria-labelledby="publication-status"><h2 id="publication-status">{% t 'Статус публікації' %}</h2>
         <p>{% if dataset_publication %}{% t 'Це публічна дослідницька версія Словка. Цей випуск даних опубліковано в Zenodo.' %}{% else %}{% t 'Це публічна дослідницька версія Словка. На сайті доступно {concepts}.' concepts=total|concept_count %}{% endif %}</p>
         {% if dataset_publication.files_access == 'open' %}
@@ -110,11 +116,13 @@
       {% if release.pilots %}<ul>{% for pilot in release.pilots %}<li><a href="{{ prefix }}/browse?pos={{ pilot.pos }}">{{ pilot.pos|part_name }}</a> · {{ pilot.concepts|concept_count }}, {{ pilot.senses|word_senses }}.</li>{% endfor %}</ul>{% endif %}
       <p>{% t 'Слова, визначення й зв’язки переглянули мовні моделі. Це дослідницька чернетка, що потребує фахової перевірки.' %}</p>
       <p><a href="/api/v1/dataset">{% t 'Походження й підрахунки в API' %}</a> · <a href="{% url 'data-license' %}">{% t 'Ліцензія даних і цитати' %}</a> · <a href="{{ prefix }}/news/launch/">{% t 'Оголошення про запуск' %}</a></p>
+    {% elif view == 'data_guide' %}
+      {% include 'lexicon/data_guide.html' %}
     {% elif view == 'data_license' %}
       {% include 'lexicon/data_license.html' %}
     {% elif view == 'api_docs' %}
       <h1>{{ title }}</h1>
-      <p><a href="{{ swagger.url }}">{% t 'Схема OpenAPI (JSON)' %}</a></p>
+      <p><a href="{{ swagger.url }}">{% t 'Схема OpenAPI (JSON)' %}</a> · <a href="{% url 'data-guide' %}">{% t 'Як працювати з архівом · SQLite, JSONL і Python (wn)' %}</a></p>
       {{ swagger|json_script:"swagger-settings" }}
       <div id="swagger-ui"></div>
       <script src="{% static 'ninja/swagger-ui-bundle.js' %}"></script>
@@ -140,6 +148,8 @@
       <h1>{{ title }}</h1><p><a href="{{ prefix }}/browse">{% t 'До покажчика' %}</a></p>
     {% endif %}
   </main>
-  <footer><div class="wrap footer-inner"><a class="footer-brand" href="{{ prefix }}/">{% t 'Словко' %}</a><a href="{% url 'data-license' %}">{% t 'Ліцензія даних і цитати' %}</a><a href="{{ prefix }}/news/launch/">{% t 'Про запуск' %}</a><a href="{{ prefix }}/api/v1/docs">{% t 'Документація API' %}</a></div></footer>
+  <footer><div class="wrap footer-inner"><a class="footer-brand" href="{{ prefix }}/">{% t 'Словко' %}</a>
+    <a href="{% url 'data-guide' %}">{% t 'Як працювати з даними' %}</a>
+    <a href="{% url 'data-license' %}">{% t 'Ліцензія даних і цитати' %}</a><a href="{{ prefix }}/news/launch/">{% t 'Про запуск' %}</a><a href="{{ prefix }}/api/v1/docs">{% t 'Документація API' %}</a></div></footer>
 </div></body>
 </html>

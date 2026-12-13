@@ -32,6 +32,7 @@ export default function About({ release }) {
           {archived.includes(record) && record.files_access === 'open' && record.download_url &&
             <><br /><a href={record.download_url}>{t('Завантажити ZIP із Zenodo')}</a></>}
         </li>)}</ul>
+        <p><a href={pageUrl('/data-guide')}>{t('Як працювати з архівом · SQLite, JSONL і Python (wn)')}</a></p>
       </section>}
       <section aria-labelledby="publication-status"><h2 id="publication-status">{t('Статус публікації')}</h2>
         <p>{dataset ? t('Це публічна дослідницька версія Словка. Цей випуск даних опубліковано в Zenodo.')

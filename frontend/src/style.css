@@ -119,7 +119,7 @@ code { font: .875rem/1.5 ui-monospace, "DejaVu Sans Mono", monospace; overflow-w
 .draft-note p { color: var(--muted); font-size: .9rem; margin-top: .12rem; }
 .draft-note a { margin-left: auto; align-self: center; font-size: .875rem; white-space: nowrap; }
 footer { border-top: 1px solid var(--line); }
-.footer-inner { min-height: 4.25rem; display: flex; align-items: center; gap: 1.3rem; color: var(--muted); font-size: .85rem; }
+.footer-inner { min-height: 4.25rem; display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.3rem; padding-block: .9rem; color: var(--muted); font-size: .85rem; }
 .footer-inner span { margin-right: auto; }
 .footer-brand { color: var(--ink); font-size: 1.15rem; font-weight: 690; letter-spacing: -.055em; text-decoration: none; }
 .inner-page { padding-block: 1.65rem 3.5rem; }
@@ -229,6 +229,28 @@ footer { border-top: 1px solid var(--line); }
 .data-policy section { margin-block: 1.8rem; }
 .data-policy h2 { font-size: 1.5rem; }
 .data-policy section p, .data-policy figure { margin-top: .75rem; }
+.data-guide { max-width: 68rem; display: grid; grid-template-columns: minmax(0, 1fr) 20rem; column-gap: 3rem; align-items: start; }
+.data-guide > h1, .data-guide > .crumb { grid-column: 1 / -1; }
+.guide-intro { display: contents; }
+.guide-intro .release-panel { grid-column: 2; grid-row: 3 / 5; position: sticky; top: 1rem; padding: 1rem 1.15rem; }
+.guide-intro .release-panel strong { display: block; font-variant-numeric: tabular-nums; }
+.guide-intro .btn { margin-top: .75rem; padding: .5rem .85rem; font-size: .94rem; }
+.guide-intro .release-panel p { margin: .65rem 0 0; }
+.guide-sections { display: flex; flex-wrap: wrap; gap: .45rem 1.5rem; font-weight: 600; margin-top: 1rem; }
+.guide-body { max-width: 45rem; margin-top: 1.5rem; }
+.guide-body section, .guide-links { margin-top: 1.6rem; border-top: 1px solid var(--line); padding-top: 1.4rem; }
+.guide-body h2 { font-size: 1.55rem; }
+.guide-body h3 { margin-top: 1.4rem; font-size: 1.15rem; }
+.guide-body section p, .guide-body details, .guide-body dt { margin-top: .8rem; }
+.guide-body summary { font-weight: 580; color: var(--green); }
+.guide-body dd { margin-top: .2rem; }
+.guide-body pre { white-space: pre-wrap; overflow-wrap: anywhere; margin: .8rem 0; padding: .9rem 1rem; background: var(--paper); }
+.guide-snippet { border: 1px solid var(--line); margin-top: .8rem; border-radius: 4px; }
+.guide-snippet figcaption { display: flex; align-items: center; justify-content: space-between; padding-left: 1rem; font-weight: 580; font-size: .82rem; color: var(--muted); }
+.guide-snippet button { background: transparent; border: 0; padding: .55rem 1rem; color: var(--green); }
+.guide-snippet button:hover { text-decoration: underline; }
+.guide-snippet pre { margin: 0; border-top: 1px solid var(--line); }
+.guide-links { font-size: .94rem; }
 .about-grid { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(15rem, .98fr); gap: clamp(2rem, 5vw, 4.5rem); align-items: start; margin-top: 1.8rem; }
 .about-grid section { border-top: 1px solid var(--line); margin-bottom: 1.3rem; padding-top: 1.1rem; }
 .about-grid section p + p { margin-top: .6rem; }
@@ -285,6 +307,11 @@ footer { border-top: 1px solid var(--line); }
   .tree-panel h2 { font-size: 1.22rem; }
   .tree-panel .fold { margin-top: .7rem; }
   .about-grid { gap: 1rem; }
+  .data-guide { display: block; }
+  .guide-intro .release-panel { position: static; margin-top: 1rem; }
+  .guide-sections { gap: .45rem 1rem; }
+  .guide-body pre { padding: .75rem; }
+  .guide-body pre code { font-size: .8rem; }
 }
 @media (max-width: 25rem) {
   .wrap { width: calc(100% - 1.6rem); }

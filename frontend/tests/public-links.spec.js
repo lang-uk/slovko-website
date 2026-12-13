@@ -76,6 +76,49 @@ test('the citation page offers the direct archive download in the server and int
   expect(versions[0].paragraphs.join(' ')).toMatch(/На сайті доступно 13\s580 понять/);
 });
 
+test('get the archive instructions, download the converter and switch languages at the wn example', async ({ page }) => {
+  await page.goto('/about#citations');
+  await page.locator('.release-panel').waitFor();
+  await page.locator('#citations').getByRole('link', { name: /SQLite, JSONL і Python \(wn\)/ }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Як працювати з даними');
+  await expect(page.getByRole('link', { name: 'Завантажити ZIP із Zenodo' })).toHaveAttribute('href',
+    'https://zenodo.org/records/25028497/files/slovko-wordnet-2026-12-10-10080.zip?download=1');
+  await page.getByRole('link', { name: 'Python · wn' }).click();
+  await expect(page.locator('#wn-title')).toBeInViewport();
+  const download = page.waitForEvent('download');
+  await page.getByRole('link', { name: /export_wordnet\.py/ }).click();
+  const converter = await download;
+  expect(converter.suggestedFilename()).toBe('export_wordnet.py');
+  expect(await converter.failure()).toBeNull();
+  await page.getByRole('link', { name: 'English', exact: true }).click();
+  await expect(page).toHaveURL(/\/en\/data-guide#wn$/);
+  await expect(page.locator('#wn-title')).toContainText('Explore relations with wn');
+  await expect(page.locator('#wn-title')).toBeInViewport();
+  await expect(page.locator('#wn')).toContainText('slovko:2026-12-10');
+  await page.locator('#wn summary').click();
+  await expect(page.locator('#wn details')).toContainText('near_synonym');
+  await page.setViewportSize({ width: 320, height: 780 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  await page.getByRole('link', { name: 'Use the API for current data' }).click();
+  await page.getByRole('link', { name: /Using the archive/ }).click();
+  await expect(page).toHaveURL(/\/en\/data-guide$/);
+});
+
+test('copy runnable snippets from the local data guide', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', { value: {
+      writeText: async text => { window.copiedSnippet = text; },
+    } });
+  });
+  await page.goto('/');
+  await page.locator('.word-diagram').waitFor();
+  await page.getByRole('contentinfo').getByRole('link', { name: 'Як працювати з даними' }).click();
+  const snippet = page.locator('#wn .guide-snippet').filter({ hasText: 'wn.add(' });
+  await snippet.getByRole('button', { name: 'Копіювати' }).click();
+  await expect(snippet.getByRole('button')).toHaveText('Скопійовано');
+  expect(await page.evaluate(() => window.copiedSnippet)).toBe('import wn\n\nwn.add("slovko.xml")');
+});
+
 for (const [prefix, heading, sense] of [
   ['', 'Ліцензія даних і цитати', 'значення 2'],
   ['/en', 'Data license and quotations', 'sense 2'],

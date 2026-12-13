@@ -1,0 +1,102 @@
+{% load lexical %}
+<article class="data-guide">
+  <p class="crumb"><a href="{% url 'home' %}">{% t 'Словко' %}</a><span>/</span><a href="{% url 'about' %}">{% t 'Про дані' %}</a></p>
+  <h1>{{ title }}</h1>
+  <div class="guide-intro">
+    <div>
+      <p class="lead">{% t 'Знайдіть три значення слова «лист», прочитайте повні картки або простежте зв’язки між поняттями у Python.' %}</p>
+      <nav class="guide-sections" aria-label="{% t 'Приклади роботи з даними' %}">
+        <a href="#sqlite">SQLite</a><a href="#jsonl">JSONL</a><a href="#wn">Python · wn</a>
+      </nav>
+    </div>
+    <aside class="release-panel" aria-label="{% t 'Архів даних' %}">
+      <strong>{{ archive.concepts|concept_count }} · <time datetime="{{ archive.publication_date }}">{{ archive.version }}</time></strong>
+      <a class="btn primary" href="{{ archive.download_url }}">{% t 'Завантажити ZIP із Zenodo' %}</a>
+      <p><a href="{{ archive.url }}">DOI {{ archive.doi }}</a></p>
+      <p>{% t 'У словнику на сайті {concepts}.' concepts=total|concept_count %} <a href="{% url 'api-docs' %}">{% t 'Поточні дані через API' %}</a></p>
+    </aside>
+  </div>
+  <div class="guide-body" data-copy="{% t 'Копіювати' %}" data-copied="{% t 'Скопійовано' %}" data-selected="{% t 'Текст виділено' %}">
+    <p>{% t 'Розпакуйте ZIP. Запускайте приклади з теки, де лежать файли словника. У всіх форматах те саме поняття має однаковий ID.' %}</p>
+    <section id="sqlite" aria-labelledby="sqlite-title">
+      <h2 id="sqlite-title">{% t 'SQLite · знайти всі значення слова' %}</h2>
+      <p>{% t 'Відкрийте базу в режимі читання.' %}</p>
+      <pre><code class="language-shell">sqlite3 -readonly slovko.sqlite3</code></pre>
+      <p>{% t 'У консолі SQLite виконайте запит. Він перевіряє всі слова в масиві lemmas і повертає ширше поняття для кожного значення.' %}</p>
+      <pre><code class="language-sql">SELECT s.id, s.label,
+       json_extract(p.value, '$.label') AS parent
+FROM lexicon_synset AS s
+JOIN lexicon_synsetdetail AS d ON d.synset_id = s.id
+LEFT JOIN json_each(d.payload, '$.parents') AS p
+WHERE s.pos = 'n'
+  AND 'лист' IN (SELECT value FROM json_each(s.lemmas))
+ORDER BY s.id;</code></pre>
+      <p>{% t 'За посиланнями можна звірити результати із сайтом.' %}
+        <a href="{% url 'concept' 'ukwn-04195686-n' %}">{% t 'Аркуш' %}</a>,
+        <a href="{% url 'concept' 'ukwn-06636668-n' %}">{% t 'письмове повідомлення' %}</a>
+        {% t 'і' %} <a href="{% url 'concept' 'ukwn-13173519-n' %}">{% t 'листок рослини' %}</a>.
+        {% t 'В останній картці заголовок «листок», тому пошук лише за полем label пропустив би це значення.' %}</p>
+      <details>
+        <summary>{% t 'Що зберігають таблиці SQLite' %}</summary>
+        <dl>
+          <dt><code>lexicon_synset</code></dt><dd>{% t 'Один рядок на поняття. Поле id містить сталий ідентифікатор, pos — частину мови, definition — тлумачення.' %}</dd>
+          <dt><code>lexicon_synsetdetail</code></dt><dd>{% t 'Поле synset_id посилається на поняття. У JSON-полі payload є приклади, зв’язки, джерела й відомості про перевірку.' %}</dd>
+          <dt><code>lexicon_release</code></dt><dd>{% t 'У полі metadata збережено ревізії, контрольні суми й статистику імпорту.' %}</dd>
+        </dl>
+      </details>
+    </section>
+    <section id="jsonl" aria-labelledby="jsonl-title">
+      <h2 id="jsonl-title">{% t 'JSONL · прочитати картки по черзі' %}</h2>
+      <p>{% t 'Кожен рядок містить повну картку у форматі API. Цей приклад на Python друкує ID й тлумачення для слова «лист», читаючи по одному рядку.' %}</p>
+      <pre><code class="language-python">import json
+
+with open("concepts.jsonl", encoding="utf-8") as cards:
+    for line in cards:
+        card = json.loads(line)
+        if "лист" in card["lemmas"]:
+            print(card["id"], card["definition"])</code></pre>
+      <p>{% t 'В іменників значення слів зберігаються в полі members, у решти частин мови — у полі readings.' %}
+        {% t 'Поле relations містить активні зв’язки. Пропозиції та рішення рецензентів зберігаються окремо.' %}
+        <a href="/api/v1/synsets/ukwn-04195686-n">{% t 'Відкрити приклад картки в API' %}</a></p>
+    </section>
+    <section id="wn" aria-labelledby="wn-title">
+      <h2 id="wn-title">{% t 'Python · дослідити зв’язки з бібліотекою wn' %}</h2>
+      <p>{% t 'Бібліотека wn імпортує XML у форматі WN-LMF у власну базу. Відкрити slovko.sqlite3 безпосередньо через wn не можна.' %}</p>
+      <h3>{% t '1. Підготуйте XML' %}</h3>
+      <p>{% t 'Розпакуйте' %} <a href="{{ archive.download_url }}">{% t 'архів із Zenodo' %}</a>.
+        {% if archive.version == '2026-12-10' %}{% t 'В архіві є SQLite і JSONL. Щоб створити файл slovko.xml, збережіть' %}{% else %}{% t 'Якщо в архіві вже є slovko.xml, перейдіть до другого кроку. Інакше збережіть' %}{% endif %}
+        <a href="/assets/export_wordnet.py" download="export_wordnet.py">{% t 'конвертер' %} <code>export_wordnet.py</code></a>
+        {% t 'поруч із concepts.jsonl і виконайте команду в терміналі.' %}</p>
+      <pre><code class="language-shell">python export_wordnet.py concepts.jsonl slovko.xml --version {{ archive.version }}</code></pre>
+      <h3>{% t '2. Встановіть wn та імпортуйте словник' %}</h3>
+      <p>{% t 'У віртуальному середовищі Python виконайте команду.' %}</p>
+      <pre><code class="language-shell">python -m pip install "wn==1.1.1"</code></pre>
+      <p>{% t 'У Python додайте словник один раз для кожної версії.' %}</p>
+      <pre><code class="language-python">import wn
+
+wn.add("slovko.xml")</code></pre>
+      <h3>{% t '3. Перейдіть до ширшого поняття' %}</h3>
+      <pre><code class="language-python">import wn
+
+uk = wn.Wordnet(lexicon="slovko:{{ archive.version }}")
+print(len(uk.synsets()))
+for concept in uk.synsets("лист", pos="n"):
+    print(concept.id, concept.definition())
+    for parent in concept.hypernyms():
+        print("↑", parent.lemmas() or parent.definition())</code></pre>
+      <p>{% t 'Перше число має дорівнювати {count}. Для аркуша ширшим поняттям буде «артефакт», для повідомлення — «текст». Якщо в поняття ще немає леми, приклад виведе тлумачення.' count=archive.concepts|number %}</p>
+      <details>
+        <summary>{% t 'Як знайти антоніми й близькі за значенням слова' %}</summary>
+        <p>{% t 'У тому самому сеансі Python відкрийте значення «білий» як колір. Для зв’язків типу other перевірте subtype.' %}</p>
+        <pre><code class="language-python">white = uk.synset("ukadj-white-colour").senses()[0]
+for rel, other in white.relations(data=True).items():
+    kind = rel.subtype if rel.name == "other" else rel.name
+    print(kind, other.word().lemma())</code></pre>
+        <p><code>antonym</code> — <span lang="uk">чорний</span> · <code>near_synonym</code> — <span lang="uk">білосніжний</span></p>
+      </details>
+      <p><a href="https://wn.readthedocs.io/en/latest/guides/lexicons.html">{% t 'Документація wn' %}</a> ·
+        <a href="https://github.com/lang-uk/slovko-website/blob/main/scripts/export_wordnet.py">{% t 'Код конвертера' %}</a></p>
+    </section>
+    <p class="guide-links"><a href="{% url 'about' %}#citations">{% t 'Як цитувати Словко' %}</a> · <a href="{% url 'data-license' %}">{% t 'Ліцензія даних і цитати' %}</a> · <a href="https://github.com/lang-uk/slovko-website/blob/main/docs/DATA.md">{% t 'Посібник на GitHub' %}</a></p>
+  </div>
+</article>

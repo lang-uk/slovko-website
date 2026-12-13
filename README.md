@@ -16,7 +16,7 @@ Django та Django Ninja надають версійований API. React от
 - [Від «верещати» до «кричати»](https://wordnet.lang.org.ua/concept/ukv40-ss-vx2679) · [Антонім до «безвідповідальний»](https://wordnet.lang.org.ua/concept/ukadj-ax2652)
 - [Поняття без шляху до кореня](https://wordnet.lang.org.ua/browse?filter=disconnected)
 - [Інтерактивна документація API](https://wordnet.lang.org.ua/api/v1/docs) та [схема OpenAPI](https://wordnet.lang.org.ua/api/v1/openapi.json)
-- [Робота з даними без сервера](docs/DATA.md) · SQL, картки JSONL та імпорт WN-LMF у Python через `wn`
+- [Як працювати з даними на сайті](https://wordnet.lang.org.ua/data-guide) · [Python і wn](https://wordnet.lang.org.ua/data-guide#wn) · [Посібник до архіву](docs/DATA.md)
 
 Для запуску сервера в уже підготовленому робочому дереві виконайте `make preview`. Сервер слухає локальну адресу. Якщо браузер працює на іншій машині, порт можна відкрити через наявне SSH-з’єднання (`ssh -L 8765:127.0.0.1:8765 user@host`).
 

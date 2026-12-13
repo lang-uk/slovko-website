@@ -130,6 +130,22 @@ def about(request):
                 dataset_publication=next((r for r in current if r["kind"] == "dataset"), None))
 
 
+def data_guide(request):
+    release = Release.objects.values_list("metadata", flat=True).first()
+    if release is None:
+        return unavailable(request)
+    publications = publications_for(release) + archived_datasets_for(release)
+    downloads = (r for r in publications if r["kind"] == "dataset" and r["files_access"] == "open"
+                 and r.get("download_url"))
+    archive = max(downloads, key=lambda r: r["publication_date"], default=None)
+    if not archive:
+        return unavailable(request)
+    total = release["stats"]["nodes"] + sum(p["concepts"] for p in release.get("pilots", []))
+    return page(request, "data_guide", "Як працювати з даними",
+                "Завантажте Словко із Zenodo, знайдіть значення слова у SQLite та JSONL і дослідіть зв’язки в Python за допомогою wn.",
+                archive=archive, total=total)
+
+
 def data_license(request):
     return page(request, "data_license", "Ліцензія даних і цитати",
                 "Запропонована ліцензія для власного внеску Словка, умови Princeton WordNet і походження літературних цитат.",
@@ -161,7 +177,7 @@ def sitemap(request):
     def add(path):
         ET.SubElement(ET.SubElement(root, "url"), "loc").text = ORIGIN + path
 
-    for name in ("home", "browse", "about", "data-license", "launch"):
+    for name in ("home", "browse", "about", "data-guide", "data-license", "launch"):
         add(reverse(name))
     for concept_id in Synset.objects.order_by("id").values_list("id", flat=True).iterator():
         add(reverse("concept", args=(concept_id,)))

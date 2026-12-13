@@ -76,7 +76,9 @@ class ReleaseTests(TestCase):
         concepts = {origin + "/concept/" + key for key in Synset.objects.values_list("id", flat=True)}
         self.assertEqual(len(concepts), 13580)
         self.assertEqual(len(locations), len(set(locations)))
-        self.assertEqual(set(locations), concepts | {origin + path for path in ("/", "/about", "/browse", "/data-license", "/news/launch/")})
+        self.assertEqual(set(locations), concepts | {origin + path for path in (
+            "/", "/about", "/browse", "/data-guide", "/data-license", "/news/launch/",
+        )})
         feed = self.client.get("/feed.xml")
         atom = {"a": "http://www.w3.org/2005/Atom"}
         root = ET.fromstring(feed.content)
@@ -114,6 +116,33 @@ class ReleaseTests(TestCase):
         self.assertContains(missing, "Concept not found", status_code=404)
         self.assertEqual(missing.headers["X-Robots-Tag"], "noindex, follow")
         self.assertContains(self.client.get("/en/browse?q=word&offset=-1"), "Check your search parameters", status_code=400)
+
+    @override_settings(PUBLIC_EDITION=True)
+    def test_offline_examples_follow_the_open_archive_in_both_languages(self):
+        info = self.client.get(BASE + "/dataset").json()
+        archive = max((p for p in info["publications"] + info["archived_datasets"]
+                       if p["kind"] == "dataset" and p["files_access"] == "open" and p.get("download_url")),
+                      key=lambda p: p["publication_date"])
+        snippets = []
+        for prefix, title in (("", "Як працювати з даними"), ("/en", "Using the data")):
+            path = prefix + "/data-guide"
+            for source in ("/", "/about", "/api/v1/docs"):
+                self.assertContains(self.client.get(prefix + source), f'href="{path}"')
+            response = self.client.get(path)
+            self.assertNotIn("X-Robots-Tag", response)
+            self.assertContains(response, f'<h1>{title}</h1>')
+            self.assertContains(response, f'rel="canonical" href="https://wordnet.lang.org.ua{path}"')
+            self.assertContains(response, f'href="{archive["download_url"]}"')
+            self.assertContains(response, f'href="{archive["url"]}"')
+            self.assertContains(response, 'download="export_wordnet.py"')
+            self.assertContains(response, 'sqlite3 -readonly slovko.sqlite3')
+            self.assertContains(response, f'concepts.jsonl slovko.xml --version {archive["version"]}')
+            self.assertContains(response, 'wn.add("slovko.xml")')
+            self.assertContains(response, f'wn.Wordnet(lexicon="slovko:{archive["version"]}")')
+            self.assertContains(response, 'concept.hypernyms()')
+            self.assertContains(response, f'href="{prefix}/concept/ukwn-04195686-n"')
+            snippets.append(re.findall(r'<pre.*?>(.*?)</pre>', response.content.decode(), re.S))
+        self.assertEqual(snippets[0], snippets[1])
 
     @override_settings(PUBLIC_EDITION=True)
     def test_discovery_and_api_documentation_in_english(self):
