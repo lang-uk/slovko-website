@@ -72,6 +72,7 @@ class Publication(Schema):
     authors: list[PublicationAuthor] = Field(description="Імена авторів у порядку цитування та їхні профілі, якщо відомі.")
     year: int
     publication_date: date = Field(description="Дата публікації цієї версії в Zenodo.")
+    concepts: int | None = Field(default=None, description="Кількість понять у цьому архіві даних. Для коду значення дорівнює null.")
     version: str
     doi: str = Field(description="DOI конкретної опублікованої версії в Zenodo.")
     url: str = Field(description="Постійне посилання через doi.org.")
@@ -298,7 +299,8 @@ class QuotedWork(Schema):
 
 
 class PilotCitation(Schema):
-    source: Literal["sum", "ukwikt", "mph", "pol"]
+    source: Literal["sum", "sum11", "ukwikt", "mph", "pol"] = Field(
+        description="Код джерела. sum позначає СУМ-20, sum11 — СУМ-11, ukwikt — український Вікісловник.")
     key: dict[str, str | int]
     line: int
     selector: str = Field(description="JSON Pointer до точного місця у словниковому записі.")
@@ -353,7 +355,7 @@ class PilotEndpoint(Schema):
 
 class AdverbDerivation(Schema):
     """Прикметникове значення СУМ, на яке посилається тлумачення прислівника."""
-    source: Literal["sum"]
+    source: Literal["sum", "sum11"]
     id: int
     lemma: str
     line: int
@@ -367,17 +369,27 @@ class AdverbAmbiguity(Schema):
     derivation_readings: int
     glosses_in_sense: int
     grammar_other_pos: list[str]
+    adjective_selection: str | None = None
+    source_example_scope: Literal["numbered sense"] | None = None
+    glosses_of_numbered_sense: list[str] | None = None
+
+
+class AdverbVoteCandidate(Schema):
+    id: str
+    lemma: str
 
 
 class AdverbVote(Schema):
     type: Literal["near_synonym", "antonym"] | None
     target: PilotEndpoint | None
+    candidate_target: AdverbVoteCandidate | None = Field(default=None, description="Запропоноване значення без картки. Його id належить списку кандидатів, а target дорівнює null.")
     rationale: str
 
 
 class AdverbEvidence(Schema):
     sense_selector: str
     sum_pos: str
+    dictionary_pos: str | None = Field(default=None, description="Частина мови за іншим словниковим джерелом, якщо її вказано.")
     homonym: str | None
     usage_labels: list[str]
     ambiguity: AdverbAmbiguity

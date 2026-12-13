@@ -4,19 +4,21 @@ test.afterEach(async ({ page }) => {
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBeTruthy();
 });
 
-test('find the dataset and software DOIs and download the full research dataset', async ({ page }) => {
+test('distinguish the live dictionary from the downloadable and original archives', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('link', { name: 'Як цитувати', exact: true }).click();
   const citations = page.getByRole('region', { name: 'Як цитувати Словко' });
-  const data = citations.getByRole('listitem').filter({ has: page.getByText('Набір даних', { exact: true }) });
-  const archived = citations.getByRole('listitem').filter({ hasText: 'Набір даних іншого випуску' });
+  const data = citations.getByRole('listitem').filter({ hasText: 'Архів даних · 10 080 понять' });
+  const archived = citations.getByRole('listitem').filter({ hasText: 'Архів даних · 3 558 понять' });
   const software = citations.getByRole('listitem').filter({ hasText: 'Код сайту та API' });
   await expect(data.getByRole('link', { name: /^DOI / })).toHaveAttribute('href', 'https://doi.org/10.5281/zenodo.25028497');
   await expect(archived.getByRole('link', { name: /^DOI / })).toHaveAttribute('href', 'https://doi.org/10.5281/zenodo.24724244');
   await expect(software.getByRole('link', { name: /^DOI / })).toHaveAttribute('href', 'https://doi.org/10.5281/zenodo.24724246');
   const status = page.getByRole('region', { name: 'Статус публікації' });
-  await expect(status).toContainText('Цей випуск даних опубліковано в Zenodo.');
-  await expect(status.getByRole('link', { name: 'Завантажити повний набір даних із Zenodo' })).toHaveAttribute('href', 'https://zenodo.org/records/25028497/files/slovko-wordnet-2026-12-10-10080.zip?download=1');
+  await expect(citations).toContainText('Цей випуск даних поки що не має DOI.');
+  await expect(status).toContainText('На сайті доступно 13 580 понять.');
+  await expect(status.getByRole('link')).toHaveAttribute('href', 'https://lang.org.ua/uk/contacts/');
+  await expect(data.getByRole('link', { name: 'Завантажити ZIP із Zenodo' })).toHaveAttribute('href', 'https://zenodo.org/records/25028497/files/slovko-wordnet-2026-12-10-10080.zip?download=1');
 });
 
 test.describe('public HTML', () => {
@@ -114,7 +116,7 @@ test('empty, error and pagination states, plus Ukrainian coverage copy', async (
   await expect(page.getByRole('heading', { name: 'Поняття не знайдено' })).toBeVisible();
   await page.getByRole('navigation', { name: 'Головна навігація' }).getByText('Про дані').click();
   await expect(page.getByRole('heading', { name: 'Хто перевіряв значення' })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Завантажити повний набір даних із Zenodo' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Завантажити ZIP із Zenodo' })).toBeVisible();
 });
 
 test('API documentation and the client work with local resources only', async ({ page }) => {
@@ -169,7 +171,7 @@ test('find verbs in shared search, follow aspect and manner, and retain the sear
 test('distinguish adjective readings, follow a contrast, and keep a held pair out of the graph', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('region', { name: 'Дослідні добірки' }).getByRole('link', { name: /^Прикметники/ }).click();
-  await expect(page.getByRole('status')).toHaveText('2 031 поняття');
+  await expect(page.getByRole('status')).toHaveText('3 531 поняття');
   await page.getByRole('textbox').fill('білий');
   await page.getByRole('textbox').press('Enter');
   const white = page.getByRole('region', { name: '«білий» · 3 значення' });

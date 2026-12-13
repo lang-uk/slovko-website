@@ -6,6 +6,7 @@ export default function About({ release }) {
   const data = release.data;
   if (!data) return <div className="wrap inner-page"><RequestState result={release} /></div>;
   const s = data.stats;
+  const total = (data.pilots || []).reduce((count, pilot) => count + pilot.concepts, s.nodes);
   const dataset = data.publications.find(record => record.kind === 'dataset');
   const archived = data.archived_datasets || [];
   const publications = [...data.publications, ...archived];
@@ -25,16 +26,20 @@ export default function About({ release }) {
         <h2 id="citations-heading">{t('Як цитувати Словко')}</h2>
         {!dataset && <p>{t('Цей випуск даних поки що не має DOI. На окреме значення можна послатися за постійною адресою картки.')}</p>}
         <ul>{publications.map(record => <li key={record.doi}>
-          <strong>{archived.includes(record) ? t('Набір даних іншого випуску') : record.kind === 'dataset' ? t('Набір даних') : t('Код сайту та API')}</strong><br />
+          <strong>{archived.includes(record) ? t('Архів даних') : record.kind === 'dataset' ? t('Набір даних') : t('Код сайту та API')}
+            {record.concepts != null && ' · ' + conceptCount(record.concepts)}</strong><br />
           <Citation record={record} />
+          {archived.includes(record) && record.files_access === 'open' && record.download_url &&
+            <><br /><a href={record.download_url}>{t('Завантажити ZIP із Zenodo')}</a></>}
         </li>)}</ul>
       </section>}
       <section aria-labelledby="publication-status"><h2 id="publication-status">{t('Статус публікації')}</h2>
-        <p>{t(dataset ? 'Це публічна дослідницька версія Словка. Цей випуск даних опубліковано в Zenodo.' : 'Це публічна дослідницька версія Словка. Найближчим часом ми плануємо опублікувати повний набір даних.')}</p>
+        <p>{dataset ? t('Це публічна дослідницька версія Словка. Цей випуск даних опубліковано в Zenodo.')
+          : t('Це публічна дослідницька версія Словка. На сайті доступно {concepts}.', { concepts: conceptCount(total) })}</p>
         {dataset?.files_access === 'open' ? (
           <p><a href={dataset.download_url || dataset.url}>{t('Завантажити повний набір даних із Zenodo')}</a></p>
         ) : (
-          <p>{t('Для наукових досліджень повний набір уже доступний за запитом.')} <a href={'https://lang.org.ua/' + language + '/contacts/'}>{t('Надішліть запит через контактну форму Lang-UK.')}</a></p>
+          <p>{t('Для наукових досліджень поточний набір даних можна отримати за запитом.')} <a href={'https://lang.org.ua/' + language + '/contacts/'}>{t('Надішліть запит через контактну форму Lang-UK.')}</a></p>
         )}
       </section>
       <section><h2>{t('Іменниковий випуск')}</h2><p>{t('Іменникова частина словника охоплює {concepts}. Загальна кількість значень слів у цих поняттях — {members}. Вона охоплює лише частину української лексики. Порядок у покажчику залежить від місця в дереві, а в пошуку — від збігу із запитом.', { concepts: conceptCount(s.nodes), members: format(s.members) })}</p>
@@ -45,7 +50,7 @@ export default function About({ release }) {
         <ul>{data.pilots.map(p => <li key={p.pos}><a href={browse({ pos: p.pos })}>{partsOfSpeech[p.pos]}</a> · {conceptCount(p.concepts)}, {counted(p.senses, t('значення слова'), t('значення слів'), t('значень слів'))}.
           {' '}{t('З перевірених пар прийнято')} {p.decisions.accepted}{p.decisions.rejected != null && t(', відхилено') + ' ' + p.decisions.rejected}{p.decisions.separate != null && t(', розмежовано') + ' ' + p.decisions.separate}{t(', відкладено')} {p.decisions.pending}.</li>)}</ul>
         <p>{t('У пошуку')} <a href={browse({ q: 'писати', pos: 'v' })}>«писати»</a> {t('можна порівняти письмо від руки й створення картини. Для прикметника')} <a href={browse({ q: 'новий', pos: 'a' })}>«новий»</a> {t('знайдете цитату з Михайла Коцюбинського й перехід до «давній». Шлях до «сутності» перевіряли лише для іменників.')}</p>
-        {data.pilots.some(p => p.pos === 'r') && <p>{t('У прислівника')} <a href={browse({ q: 'раніше', pos: 'r' })}>«раніше»</a> {t('можна порівняти чотири значення. На кожній картці прислівника є приклад зі Словника української мови.')}</p>}
+        {data.pilots.some(p => p.pos === 'r') && <p>{t('У прислівника')} <a href={browse({ q: 'раніше', pos: 'r' })}>«раніше»</a> {t('можна порівняти чотири значення. На картках прислівників є приклади із СУМ-20, СУМ-11 та українського Вікісловника.')}</p>}
       </section>}
       <section><h2>{t('Як читати дерево')}</h2><p>{t('Ширше поняття охоплює вужче. Від слова можна підніматися до дедалі загальніших понять, аж до основного кореня')} <a href={concept(data.root.id)}>«сутність»</a>{t('. Іноді поняття має кілька батьків.')}</p>
         <p>{t('У гілках без перевіреного шляху до кореня можна знайти {branches} за словом, описом або ID та переглянути місцеві зв’язки. Пошук за описом охоплює й {descriptions} без українського заголовного слова.', { branches: conceptCount(s.disconnected), descriptions: conceptCount(s.without_members) })}</p></section>

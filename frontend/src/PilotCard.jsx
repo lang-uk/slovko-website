@@ -54,7 +54,7 @@ function ReadingEvidence({ reading }) {
       <blockquote lang="uk">{example}</blockquote><figcaption>{t('Створений приклад')}</figcaption>
     </figure>)}
     {adverb?.derivation.length > 0 && <div><h3>{t('Значення твірного прикметника у СУМ')}</h3>
-      <ul>{adverb.derivation.map(d => <li key={d.id + d.selector}><a href={d.url}>{d.lemma}</a> · {d.definition}</li>)}</ul>
+      <ul>{adverb.derivation.map(d => <li key={d.id + d.selector}><a href={d.url}>{d.lemma} · {sourceNames[d.source]}</a> · {d.definition}</li>)}</ul>
     </div>}
     {adverb && <details className="fold"><summary>{t('Як перевіряли це значення')}</summary>
       {Object.entries(adverb.review_rationales).map(([role, rationale]) => {
@@ -62,6 +62,7 @@ function ReadingEvidence({ reading }) {
         return <div className="review-item" key={role}>
           <strong>{role === 'a' ? t('Перший перегляд') : t('Другий перегляд')}</strong><p lang="uk">{rationale}</p>
           {vote.target && <p>{pilotRelations[vote.type]} · <a href={concept(vote.target.concept_id)}>{vote.target.lemma}</a></p>}
+          {vote.candidate_target && <p>{pilotRelations[vote.type]} · {t('Кандидат поза реєстром')} · {vote.candidate_target.lemma} (<code>{vote.candidate_target.id}</code>)</p>}
           <p lang="uk">{vote.rationale}</p>
         </div>;
       })}

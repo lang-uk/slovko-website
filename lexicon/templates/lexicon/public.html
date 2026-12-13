@@ -93,15 +93,17 @@
       {% if publications %}<section id="citations" aria-labelledby="citations-heading">
         <h2 id="citations-heading">{% t 'Як цитувати Словко' %}</h2>
         {% if not dataset_publication %}<p>{% t 'Цей випуск даних поки що не має DOI. На окреме значення можна послатися за постійною адресою картки.' %}</p>{% endif %}
-        <ul>{% for record in publications %}<li><strong>{% if record in archived_datasets %}{% t 'Набір даних іншого випуску' %}{% elif record.kind == 'dataset' %}{% t 'Набір даних' %}{% else %}{% t 'Код сайту та API' %}{% endif %}</strong><br>
-          {% include "lexicon/citation.html" with record=record only %}</li>{% endfor %}
+        <ul>{% for record in publications %}<li><strong>{% if record in archived_datasets %}{% t 'Архів даних' %}{% elif record.kind == 'dataset' %}{% t 'Набір даних' %}{% else %}{% t 'Код сайту та API' %}{% endif %}{% if record.concepts %} · {{ record.concepts|concept_count }}{% endif %}</strong><br>
+          {% include "lexicon/citation.html" with record=record only %}
+          {% if record in archived_datasets and record.files_access == 'open' and record.download_url %}<br><a href="{{ record.download_url }}">{% t 'Завантажити ZIP із Zenodo' %}</a>{% endif %}
+        </li>{% endfor %}
         </ul></section>{% endif %}
       <section aria-labelledby="publication-status"><h2 id="publication-status">{% t 'Статус публікації' %}</h2>
-        <p>{% if dataset_publication %}{% t 'Це публічна дослідницька версія Словка. Цей випуск даних опубліковано в Zenodo.' %}{% else %}{% t 'Це публічна дослідницька версія Словка. Найближчим часом ми плануємо опублікувати повний набір даних.' %}{% endif %}</p>
+        <p>{% if dataset_publication %}{% t 'Це публічна дослідницька версія Словка. Цей випуск даних опубліковано в Zenodo.' %}{% else %}{% t 'Це публічна дослідницька версія Словка. На сайті доступно {concepts}.' concepts=total|concept_count %}{% endif %}</p>
         {% if dataset_publication.files_access == 'open' %}
           <p><a href="{{ dataset_publication.download_url|default:dataset_publication.url }}">{% t 'Завантажити повний набір даних із Zenodo' %}</a></p>
         {% else %}
-          <p>{% t 'Для наукових досліджень повний набір уже доступний за запитом.' %} <a href="https://lang.org.ua/{{ language }}/contacts/">{% t 'Надішліть запит через контактну форму Lang-UK.' %}</a></p>
+          <p>{% t 'Для наукових досліджень поточний набір даних можна отримати за запитом.' %} <a href="https://lang.org.ua/{{ language }}/contacts/">{% t 'Надішліть запит через контактну форму Lang-UK.' %}</a></p>
         {% endif %}
       </section>
       <p>{% t 'Іменниковий випуск охоплює {concepts}. Для {rooted} із них перевірено шлях до кореня «сутність». Решту {separate} можна знайти в пошуку та переглянути їхні місцеві зв’язки.' concepts=release.stats.nodes|concept_count rooted=release.stats.connected|number separate=release.stats.disconnected|number %}</p>

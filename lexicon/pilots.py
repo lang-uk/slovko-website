@@ -3,14 +3,14 @@ import json
 from collections import Counter, defaultdict
 
 from .models import Synset, SynsetDetail
-from .resources import source_link
+from .resources import source_link, web_url
 from .search import index_fields
 from .sources import check_file, read_json
 
 EXPORTS = {
-    "v": ("verb2049_20261203", "333145f42d210a8b77eb1f924a1478a43b04472c3a9f830b7aaed1170c35ca5d"),
-    "a": ("adj2031_20261203", "38fc9be93f8d6b454da4428b88cc47ec39c20c5730715285884bb59e8c49d50b"),
-    "r": ("adv2000_20261203", "674f9c83f1a98fe66f4cc2bec4534beb0a34080aca270ca712035ee738f01ce3"),
+    "v": ("verb3049_20261210", "6cbc07021205891999ce7ae5268fd4494960719063edf38a5f9192fd50d54e76"),
+    "a": ("adj3531_20261213", "7dce092a56f12a97b3b52b308486ffcba222836612839035e8700adf03c26e15"),
+    "r": ("adv3000_recovery_20261213", "d1348c59e6ebce9c5c5a44460ec46a74d72ddfad47e55e5379aa3e4665002466"),
 }
 
 
@@ -34,6 +34,18 @@ def read_inputs(root, pos):
     if pos == "r":
         # Earlier reviews establish the left/right order of an existing pair.
         files["accepted.jsonl"] = [row for name in reversed(review_files) for row in files[name]]
+        # A reviewer can suggest a sense that never received a public concept ID.
+        reviews = files["accepted.jsonl"]
+        targets = {vote["target"] for row in reviews for vote in row["relation_votes"].values() if vote["target"]}
+        unpublished = targets - {row["id"] for row in reviews}
+        if unpublished:
+            name = "candidates.jsonl"
+            inputs[name] = manifest["files"][name]
+            with check_file(exports / name, inputs[name]).open(encoding="utf-8") as stream:
+                candidates = [row for row in map(json.loads, stream) if row["id"] in unpublished]
+            files["vote_candidates"] = {row["id"]: {"id": row["id"], "lemma": row["lemma"]} for row in candidates}
+            if len(candidates) != len(unpublished) or files["vote_candidates"].keys() != unpublished:
+                raise ValueError("Missing or repeated adverb vote candidate")
     return files, manifest, {"manifest.json": manifest_digest, **inputs}
 
 
@@ -63,15 +75,24 @@ def lexical_cards(files):
             record = evidence[entry["evidence"]]
             anchor = record["anchor"]
             ref = citation(anchor["source"], {"id": anchor["id"]}, anchor["line"], anchor["selector"], anchor["definition"])
+            if anchor["source"] == "sum11":
+                # The TSV row identifies the evidence. Its public lookup uses the headword.
+                ref["url"] = web_url(anchor["url"])
             example = anchor.get("example")
             if example:
                 ref["example"] = example.get("ex_text") or example["text"]
                 ref["attribution"] = example.get("ex_src") or " · ".join([example["author"], example["title"]])
                 ref["example_selector"] = anchor["example_selector"]
                 ref["example_provenance"] = "attested"
+            refs = [ref]
+            if target := anchor.get("synonym_reference"):
+                target_ref = citation(target["source"], {"id": target["id"], "lemma": target["lemma"]},
+                                      target["line"], target["selector"], target["definition"])
+                target_ref["url"] = web_url(target["url"])
+                refs.append(target_ref)
             readings.append({
                 "id": sense, "entry_id": entry["id"], "lemma": entry["lemma"], "definition": entry["definition"],
-                **({"aspect": entry["aspect"]} if "aspect" in entry else {}), "domain": entry["domain"], "evidence": [ref],
+                **({"aspect": entry["aspect"]} if "aspect" in entry else {}), "domain": entry["domain"], "evidence": refs,
                 "grammar": record["grammar"], "corpus": record["corpus"],
                 "source_sense_number": anchor.get("sense_id"), "constructed_examples": record.get("constructed_examples", []),
             })
@@ -184,9 +205,14 @@ def adverb_graph(files):
         source = evidence[key]
         local = ends[key]
         reading, = cards[local["concept_id"]]["readings"]
+        if row["relation"] and row["relation"]["target"] not in ends:
+            raise ValueError(f"Accepted adverb relation has no published target for {key}")
         votes = {}
         for reviewer, vote in row["relation_votes"].items():
             target, kind = vote["target"], vote["type"]
+            if target is not None and target not in ends:
+                votes[reviewer] = {**vote, "target": None, "candidate_target": files["vote_candidates"][target]}
+                continue
             votes[reviewer] = {**vote, "target": ends[target] if target else None}
             if target is None:
                 continue
@@ -198,6 +224,7 @@ def adverb_graph(files):
                 cases[pair]["status"] = "accepted"
         reading["adverb"] = {
             **{field: source[field] for field in ("sense_selector", "sum_pos", "homonym", "usage_labels", "ambiguity", "derivation")},
+            "dictionary_pos": source.get("dictionary_pos"),
             "review_rationales": {"a": row["rationale_a"], "b": row["rationale_b"]}, "relation_votes": votes,
         }
 

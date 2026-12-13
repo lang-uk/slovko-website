@@ -6,7 +6,7 @@ test('search in English, follow a broader sense, and switch the current entry ba
   await expect(page).toHaveURL(/\/en\/$/);
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Dictionary of meanings');
-  await expect(page.getByRole('link', { name: /Adverbs.*2,000 concepts/ })).toHaveAttribute('href', '/en/browse?pos=r');
+  await expect(page.getByRole('link', { name: /Adverbs.*3,000 concepts/ })).toHaveAttribute('href', '/en/browse?pos=r');
   await page.getByRole('textbox', { name: 'Ukrainian word, description, or concept ID' }).fill('лист');
   await page.getByRole('button', { name: 'Search', exact: true }).click();
   const match = page.getByRole('region', { name: '«лист» · 3 senses' });
@@ -39,7 +39,9 @@ test('keep browse filters, pagination, and the citation anchor when switching la
   await page.locator('.release-panel').waitFor();
   await expect(page.getByRole('link', { name: 'Українська', exact: true })).toHaveAttribute('href', '/about#citations');
   const status = page.getByRole('region', { name: 'Publication status' });
-  await expect(status.getByRole('link', { name: 'Download the full dataset from Zenodo' })).toHaveAttribute('href',
+  await expect(status).toContainText('13,580 concepts');
+  const archive = page.getByRole('listitem').filter({ hasText: 'Dataset archive · 10,080 concepts' });
+  await expect(archive.getByRole('link', { name: 'Download ZIP from Zenodo' })).toHaveAttribute('href',
     'https://zenodo.org/records/25028497/files/slovko-wordnet-2026-12-10-10080.zip?download=1');
 });
 

@@ -11,7 +11,7 @@ from xml.etree import ElementTree as ET
 
 from django.test import SimpleTestCase, TestCase, override_settings
 
-from lexicon.citations import publications_for
+from lexicon.citations import publications_for, snapshot_key
 from lexicon.graph import navigation
 from lexicon.importer import import_release
 from lexicon.models import Release, Synset
@@ -74,7 +74,7 @@ class ReleaseTests(TestCase):
         xml = ET.fromstring(self.client.get("/sitemap.xml").content)
         locations = [e.text for e in xml.iter("{http://www.sitemaps.org/schemas/sitemap/0.9}loc")]
         concepts = {origin + "/concept/" + key for key in Synset.objects.values_list("id", flat=True)}
-        self.assertEqual(len(concepts), 10080)
+        self.assertEqual(len(concepts), 13580)
         self.assertEqual(len(locations), len(set(locations)))
         self.assertEqual(set(locations), concepts | {origin + path for path in ("/", "/about", "/browse", "/data-license", "/news/launch/")})
         feed = self.client.get("/feed.xml")
@@ -194,20 +194,24 @@ class ReleaseTests(TestCase):
         release = Release.objects.get().metadata
         response = self.client.get(BASE + "/dataset")
         self.assertEqual(response.status_code, 200)
-        self.assertEqual([r["kind"] for r in response.json()["publications"]], ["dataset", "software"])
-        records = response.json()["archived_datasets"] + response.json()["publications"]
+        catalog = response.json()
+        self.assertEqual([r["kind"] for r in catalog["publications"]], ["software"])
+        archives = catalog["archived_datasets"]
+        self.assertEqual([r["concepts"] for r in archives], [10080, 3558])
+        records = archives + catalog["publications"]
         self.assertEqual([(r["kind"], r["doi"], r["files_access"], r["license"]) for r in records], [
-            ("dataset", "10.5281/zenodo.24724244", "restricted", None),
             ("dataset", "10.5281/zenodo.25028497", "open", None),
+            ("dataset", "10.5281/zenodo.24724244", "restricted", None),
             ("software", "10.5281/zenodo.24724246", "open", "MIT"),
         ])
         about = self.client.get("/about")
-        self.assertContains(about, "Набір даних іншого випуску")
-        self.assertContains(about, "Цей випуск даних опубліковано в Zenodo.")
-        download = response.json()["publications"][0]["download_url"]
+        self.assertContains(about, "Архів даних · 10\xa0080 понять")
+        self.assertContains(about, "На сайті доступно 13\xa0580 понять.")
+        self.assertContains(about, "Цей випуск даних поки що не має DOI.")
+        download = archives[0]["download_url"]
         self.assertEqual(download, "https://zenodo.org/records/25028497/files/slovko-wordnet-2026-12-10-10080.zip?download=1")
-        self.assertContains(about, f'href="{download}">Завантажити повний набір даних із Zenodo</a>')
-        self.assertIsNone(response.json()["archived_datasets"][0]["download_url"])
+        self.assertContains(about, f'href="{download}">Завантажити ZIP із Zenodo</a>', count=1)
+        self.assertIsNone(archives[1]["download_url"])
         self.assertContains(about, 'href="/data-license">Ліцензія даних і цитати</a>')
         for r in records:
             self.assertEqual(r["authors"], [{"name": "Chaplynskyi, Dmytro", "url": "https://orcid.org/0009-0000-0869-0999"}])
@@ -215,19 +219,22 @@ class ReleaseTests(TestCase):
             expected_date = "2026-12-10" if r["doi"] == "10.5281/zenodo.25028497" else "2026-12-01"
             self.assertEqual((r["publication_date"], r["year"]), (expected_date, 2026))
             self.assertContains(about, f'href="https://doi.org/{r["doi"]}"')
-        for change in ({"pilots": []}, {"resource_sha256": {}}, {"manifest_sha256": "different"}):
-            self.assertEqual([r["kind"] for r in publications_for({**release, **change})], ["software"])
+        # Exercise the exact-match path between Zenodo releases.
+        with patch.dict("lexicon.citations.PUBLISHED", datasets={snapshot_key(release): [archives[0]]}):
+            self.assertContains(self.client.get("/about"), f'href="{download}">Завантажити повний набір даних із Zenodo</a>')
+            for change in ({"pilots": []}, {"resource_sha256": {}}, {"manifest_sha256": "different"}):
+                self.assertEqual([r["kind"] for r in publications_for({**release, **change})], ["software"])
         with patch("lexicon.citations.PUBLISHED", {"datasets": {}, "software": []}):
             self.assertEqual(self.client.get(BASE + "/dataset").json()["publications"], [])
             self.assertNotContains(self.client.get("/about"), "Як цитувати Словко")
 
     def test_card_cites_only_its_exact_dataset_snapshot(self):
         catalog = self.client.get(BASE + "/dataset").json()
-        dataset, = catalog["archived_datasets"]
-        current, software = catalog["publications"]
-        self.assertEqual(self.detail(ROOT)["dataset_citations"], [current])
-        self.assertContains(self.client.get("/concept/" + ROOT), current["url"])
-        self.assertNotContains(self.client.get("/concept/" + ROOT), dataset["url"])
+        latest, dataset = catalog["archived_datasets"]
+        software, = catalog["publications"]
+        for key in (ROOT, "ukv40-ss-vx9198", "ukadj-ax5626", "ukadv-ss-av5850"):
+            self.assertEqual(self.detail(key)["dataset_citations"], [])
+            self.assertNotContains(self.client.get("/concept/" + key), "https://doi.org/")
 
         # Recreate the launch identity from its independently verified nouns and two original pilots.
         release = Release.objects.get()
@@ -245,7 +252,8 @@ class ReleaseTests(TestCase):
         release.save(update_fields=["metadata"])
         historical_about = self.client.get("/about")
         self.assertContains(historical_about, 'href="https://lang.org.ua/uk/contacts/"')
-        self.assertNotContains(historical_about, current["download_url"])
+        self.assertContains(historical_about, latest["download_url"])
+        self.assertNotContains(historical_about, "Завантажити повний набір даних із Zenodo")
         for key in (ROOT, "ukv40-ss-v19", "ukadj-white-colour"):
             self.assertEqual(self.detail(key)["dataset_citations"], [dataset])
             card = self.client.get("/concept/" + key)
@@ -412,10 +420,10 @@ class ReleaseTests(TestCase):
 
     def test_pilot_search_coverage_and_stable_identifiers(self):
         meta = self.client.get(BASE + "/dataset").json()
-        self.assertEqual(self.lookup(limit=1)["total"], 10080)
-        expected = {"v": (2049, 2050, {"accepted": 723, "rejected": 28, "pending": 152}),
-                    "a": (2031, 2031, {"accepted": 628, "separate": 9, "pending": 176}),
-                    "r": (2000, 2000, {"accepted": 908, "pending": 380})}
+        self.assertEqual(self.lookup(limit=1)["total"], 13580)
+        expected = {"v": (3049, 3050, {"accepted": 1115, "rejected": 28, "pending": 261}),
+                    "a": (3531, 3531, {"accepted": 1158, "separate": 9, "pending": 371}),
+                    "r": (3000, 3000, {"accepted": 1407, "pending": 583})}
         self.assertEqual({p["pos"]: (p["concepts"], p["senses"], p["decisions"]) for p in meta["pilots"]}, expected)
         for p in meta["pilots"]:
             hits = self.lookup(pos=p["pos"], limit=100)
@@ -430,7 +438,7 @@ class ReleaseTests(TestCase):
         self.assertEqual(self.lookup("i2223", pos="a")["items"][0]["id"], "ukadj-white-colour")
 
     def test_pilot_cards_preserve_readings_case_endpoints_and_directions(self):
-        for pos, expected_edges in (("v", 1444), ("a", 1256), ("r", 1816)):
+        for pos, expected_edges in (("v", 2228), ("a", 2316), ("r", 2814)):
             total = self.lookup(pos=pos, limit=1)["total"]
             ids = [h["id"] for offset in range(0, total, 100)
                    for h in self.lookup(pos=pos, offset=offset, limit=100)["items"]]
@@ -503,8 +511,9 @@ class ReleaseTests(TestCase):
     def test_adverbs_preserve_senses_citations_and_reviewed_links(self):
         pilots = self.client.get(BASE + "/dataset").json()["pilots"]
         sources = next(p["source_sha256"] for p in pilots if p["pos"] == "r")
-        manifest = json.loads((SOURCE / "experiments/adv2000_20261203/exports/manifest.json").read_text())
-        for name in ("accepted.jsonl", "baseline/accepted.jsonl", "baseline/baseline/accepted.jsonl"):
+        manifest = json.loads((SOURCE / "experiments/adv3000_recovery_20261213/exports/manifest.json").read_text())
+        review_files = ["baseline/" * depth + "accepted.jsonl" for depth in range(5)]
+        for name in ["candidates.jsonl", *review_files]:
             self.assertEqual(sources[name], manifest["files"][name])
         hits = self.lookup("раніше", pos="r")
         self.assertEqual(hits["exact_total"], 4)
@@ -524,6 +533,26 @@ class ReleaseTests(TestCase):
         self.assertEqual({e["source"] for e in record["dictionary_entries"]}, {"sum", "vesum", "ulif"})
         self.assertTrue(all(e["pos"] == "adv" for e in record["dictionary_entries"] if e["source"] != "sum"))
 
+    def test_new_adverbs_keep_distinct_dictionary_references_and_unpublished_votes(self):
+        reading, = self.detail("ukadv-ss-av5850")["readings"]
+        primary, synonym = reading["evidence"]
+        self.assertEqual((primary["source"], primary["key"], primary["example_selector"]),
+                         ("sum11", {"id": 125344}, "/blocks/2/example"))
+        self.assertEqual(synonym["key"], {"id": 125343, "lemma": "щомиті"})
+        self.assertTrue(primary["url"].startswith("https://sum11.wdbk.org/"))
+        self.assertNotEqual(primary["url"], synonym["url"])
+        self.assertIsNone(synonym["example"])
+        wiki, = self.detail("ukadv-ss-av4594")["readings"]
+        self.assertEqual((wiki["evidence"][0]["source"], wiki["adverb"]["dictionary_pos"]), ("ukwikt", "adverb"))
+        card = self.detail("ukadv-ss-av4668")
+        adverb = card["readings"][0]["adverb"]
+        self.assertEqual(adverb["derivation"][0]["source"], "sum11")
+        vote = adverb["relation_votes"]["a"]
+        self.assertEqual(vote["candidate_target"], {"id": "av5697", "lemma": "помісячно"})
+        self.assertIsNone(vote["target"])
+        self.assertFalse(card["relations"])
+        self.assertFalse(card["decisions"])
+
     def test_reviewed_verb_pairs_keep_the_order_used_for_aspect_checks(self):
         card = self.detail("ukv40-ss-vx1011")
         case = next(c for c in card["decisions"] if c["id"] == "vr26-vx0022-vx1011")
@@ -537,7 +566,7 @@ class ReleaseTests(TestCase):
         self.assertEqual(edge["type"], "hypernym")
 
     def test_read_only_api_paging_errors_and_openapi(self):
-        self.assertEqual(self.lookup(offset=10080)["items"], [])
+        self.assertEqual(self.lookup(offset=13580)["items"], [])
         for params in [{"limit": 0}, {"limit": 101}, {"offset": -1}, {"filter": "unknown"}, {"pos": "other"}, {"q": "a" * 201}]:
             self.assertEqual(self.client.get(BASE + "/synsets", params).status_code, 422)
         self.assertEqual(self.client.get(BASE + "/synsets/unknown").status_code, 404)
@@ -565,7 +594,7 @@ class ReleaseTests(TestCase):
              patch.object(Release.objects, "create", side_effect=RuntimeError("interrupted")):
             with self.assertRaisesRegex(RuntimeError, "interrupted"):
                 import_release(EXPORTS)
-        self.assertEqual(Synset.objects.count(), 10080)
+        self.assertEqual(Synset.objects.count(), 13580)
         self.assertEqual(self.detail(ROOT)["label"], "сутність")
         self.assertEqual(Release.objects.get().metadata, before)
 

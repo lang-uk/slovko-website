@@ -49,11 +49,12 @@
     </li>{% endfor %}
   </ul>
   {% for example in reading.constructed_examples %}<figure><blockquote lang="uk">{{ example }}</blockquote><figcaption>{% t 'Створений приклад' %}</figcaption></figure>{% endfor %}
-  {% if reading.adverb.derivation %}<h3>{% t 'Значення твірного прикметника у СУМ' %}</h3><ul>{% for d in reading.adverb.derivation %}<li><a href="{{ d.url }}">{{ d.lemma }}</a> · {{ d.definition }}</li>{% endfor %}</ul>{% endif %}
+  {% if reading.adverb.derivation %}<h3>{% t 'Значення твірного прикметника у СУМ' %}</h3><ul>{% for d in reading.adverb.derivation %}<li><a href="{{ d.url }}">{{ d.lemma }} · {{ d.source|source_name }}</a> · {{ d.definition }}</li>{% endfor %}</ul>{% endif %}
   {% if reading.adverb %}<details class="fold"><summary>{% t 'Як перевіряли це значення' %}</summary>
     {% for role, vote in reading.adverb.relation_votes.items %}<div class="review-item">
       {% if role == 'a' %}<strong>{% t 'Перший перегляд' %}</strong><p>{{ reading.adverb.review_rationales.a }}</p>{% else %}<strong>{% t 'Другий перегляд' %}</strong><p>{{ reading.adverb.review_rationales.b }}</p>{% endif %}
-      {% if vote.target %}<p>{{ vote.type|relation_name }} · <a href="{% url 'concept' vote.target.concept_id %}">{{ vote.target.lemma }}</a></p>{% endif %}<p>{{ vote.rationale }}</p>
+      {% if vote.target %}<p>{{ vote.type|relation_name }} · <a href="{% url 'concept' vote.target.concept_id %}">{{ vote.target.lemma }}</a></p>
+      {% elif vote.candidate_target %}<p>{{ vote.type|relation_name }} · {% t 'Кандидат поза реєстром' %} · {{ vote.candidate_target.lemma }} (<code>{{ vote.candidate_target.id }}</code>)</p>{% endif %}<p>{{ vote.rationale }}</p>
     </div>{% endfor %}</details>{% endif %}
   {% with ref=reading.reference %}{% if ref %}<p><strong>{% t 'Англійське значення для порівняння' %}</strong> · <span lang="en">{{ ref.lemmas|join:", " }}</span></p>
     <p><a href="{{ pwn_release }}">PWN 3.1</a> · {{ ref.id }} · <a href="https://globalwordnet.github.io/cili/{{ ref.ili|urlencode:'' }}">ILI {{ ref.ili }}</a></p>

@@ -34,4 +34,5 @@ def publications_for(metadata):
 
 def archived_datasets_for(metadata):
     current_key = snapshot_key(metadata)
-    return describe(record for key, records in PUBLISHED["datasets"].items() if key != current_key for record in records)
+    archives = (record for key, records in PUBLISHED["datasets"].items() if key != current_key for record in records)
+    return describe(sorted(archives, key=lambda record: record["publication_date"], reverse=True))
