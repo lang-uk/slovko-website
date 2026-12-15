@@ -115,6 +115,7 @@
       <p>{% t 'Іменниковий випуск охоплює {concepts}. Для {rooted} із них перевірено шлях до кореня «сутність». Решту {separate} можна знайти в пошуку та переглянути їхні місцеві зв’язки.' concepts=release.stats.nodes|concept_count rooted=release.stats.connected|number separate=release.stats.disconnected|number %}</p>
       {% if release.pilots %}<ul>{% for pilot in release.pilots %}<li><a href="{{ prefix }}/browse?pos={{ pilot.pos }}">{{ pilot.pos|part_name }}</a> · {{ pilot.concepts|concept_count }}, {{ pilot.senses|word_senses }}.</li>{% endfor %}</ul>{% endif %}
       <p>{% t 'Слова, визначення й зв’язки переглянули мовні моделі. Це дослідницька чернетка, що потребує фахової перевірки.' %}</p>
+      <p id="acknowledgment" class="subtle">{% t 'Під час роботи над Словком ми користувалися моделями OpenAI за академічною передплатою.' %}</p>
       <p><a href="/api/v1/dataset">{% t 'Походження й підрахунки в API' %}</a> · <a href="{% url 'data-license' %}">{% t 'Ліцензія даних і цитати' %}</a> · <a href="{{ prefix }}/news/launch/">{% t 'Оголошення про запуск' %}</a></p>
     {% elif view == 'data_guide' %}
       {% include 'lexicon/data_guide.html' %}

@@ -76,6 +76,21 @@ test('the 16,000-concept edition links new senses and distinguishes quotation so
   }
 });
 
+test('the academic access note appears once in both versions of the About page', async ({ page }) => {
+  for (const [prefix, note] of [
+    ['', 'Під час роботи над Словком ми користувалися моделями OpenAI за академічною передплатою.'],
+    ['/en', 'We used OpenAI models through an academic subscription while developing Slovko.'],
+  ]) {
+    const response = await page.goto(prefix + '/about#acknowledgment');
+    const initial = await page.evaluate(html => new DOMParser().parseFromString(html, 'text/html')
+      .querySelector('#acknowledgment')?.textContent, await response.text());
+    expect(initial).toBe(note);
+    await page.locator('.release-panel').waitFor();
+    await expect(page.locator('#acknowledgment')).toHaveText(note);
+    await expect(page.getByText(note, { exact: true })).toBeInViewport();
+  }
+});
+
 test('the citation page offers the direct archive download in the server and interactive copy', async ({ page }) => {
   const response = await page.goto('/about#citations');
   const raw = await response.text();

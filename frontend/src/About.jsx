@@ -1,9 +1,14 @@
+import { useEffect } from 'react';
 import { t, language, locale, pageUrl } from './i18n';
 import { Citation } from './Citation';
 import { browse, concept, conceptCount, counted, format, partsOfSpeech, RequestState, ROOT_API } from './common';
 
 export default function About({ release }) {
   const data = release.data;
+  useEffect(() => {
+    // The server's fragment target is replaced while the dataset loads.
+    if (data && location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView({ block: 'center' });
+  }, [data]);
   if (!data) return <div className="wrap inner-page"><RequestState result={release} /></div>;
   const s = data.stats;
   const total = (data.pilots || []).reduce((count, pilot) => count + pilot.concepts, s.nodes);
@@ -56,6 +61,7 @@ export default function About({ release }) {
       <section><h2>{t('Як читати дерево')}</h2><p>{t('Ширше поняття охоплює вужче. Від слова можна підніматися до дедалі загальніших понять, аж до основного кореня')} <a href={concept(data.root.id)}>«сутність»</a>{t('. Іноді поняття має кілька батьків.')}</p>
         <p>{t('У гілках без перевіреного шляху до кореня можна знайти {branches} за словом, описом або ID та переглянути місцеві зв’язки. Пошук за описом охоплює й {descriptions} без українського заголовного слова.', { branches: conceptCount(s.disconnected), descriptions: conceptCount(s.without_members) })}</p></section>
       <section><h2>{t('Хто перевіряв значення')}</h2><p>{t('Мовні моделі запропонували й переглянули слова, тлумачення та зв’язки. Окрема технічна перевірка підтвердила кількість записів і шляхи в дереві. Значення ще потребують перевірки фахівцями.')}</p>
+        <p id="acknowledgment" className="subtle">{t('Під час роботи над Словком ми користувалися моделями OpenAI за академічною передплатою.')}</p>
         <p>{t('Частина старіших записів має додаткові висновки аудиту. Вони стосуються конкретних слів, визначень чи зв’язків. На картці видно, що саме викликало сумнів. Окремо позначено запропоновані зв’язки, які ще очікують на рішення.')}</p>
         <p>{t('Засвідчені приклади походять із джерел. Адаптовані приклади відредаговано, а створені — спеціально складено для ілюстрації.')}</p></section>
       <section><h2>{t('Словники та відповідники')}</h2><p>{t('Картка зберігає зв’язки з Princeton WordNet та міжмовним індексом ILI. Коли є відповідні ідентифікатори, можна перейти до Open English WordNet, Wikidata й Вікіпедії. Біля похідного посилання вказано, як його знайдено.')}</p>
