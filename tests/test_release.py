@@ -74,7 +74,7 @@ class ReleaseTests(TestCase):
         xml = ET.fromstring(self.client.get("/sitemap.xml").content)
         locations = [e.text for e in xml.iter("{http://www.sitemaps.org/schemas/sitemap/0.9}loc")]
         concepts = {origin + "/concept/" + key for key in Synset.objects.values_list("id", flat=True)}
-        self.assertEqual(len(concepts), 13580)
+        self.assertEqual(len(concepts), 16000)
         self.assertEqual(len(locations), len(set(locations)))
         self.assertEqual(set(locations), concepts | {origin + path for path in (
             "/", "/about", "/browse", "/data-guide", "/data-license", "/news/launch/",
@@ -235,7 +235,7 @@ class ReleaseTests(TestCase):
         ])
         about = self.client.get("/about")
         self.assertContains(about, "Архів даних · 10\xa0080 понять")
-        self.assertContains(about, "На сайті доступно 13\xa0580 понять.")
+        self.assertContains(about, "На сайті доступно 16\xa0000 понять.")
         self.assertContains(about, "Цей випуск даних поки що не має DOI.")
         download = archives[0]["download_url"]
         self.assertEqual(download, "https://zenodo.org/records/25028497/files/slovko-wordnet-2026-12-10-10080.zip?download=1")
@@ -449,10 +449,10 @@ class ReleaseTests(TestCase):
 
     def test_pilot_search_coverage_and_stable_identifiers(self):
         meta = self.client.get(BASE + "/dataset").json()
-        self.assertEqual(self.lookup(limit=1)["total"], 13580)
-        expected = {"v": (3049, 3050, {"accepted": 1115, "rejected": 28, "pending": 261}),
-                    "a": (3531, 3531, {"accepted": 1158, "separate": 9, "pending": 371}),
-                    "r": (3000, 3000, {"accepted": 1407, "pending": 583})}
+        self.assertEqual(self.lookup(limit=1)["total"], 16000)
+        expected = {"v": (4000, 4001, {"accepted": 1501, "rejected": 28, "pending": 401}),
+                    "a": (4000, 4000, {"accepted": 1380, "separate": 9, "pending": 478}),
+                    "r": (4000, 4000, {"accepted": 1870, "pending": 878})}
         self.assertEqual({p["pos"]: (p["concepts"], p["senses"], p["decisions"]) for p in meta["pilots"]}, expected)
         for p in meta["pilots"]:
             hits = self.lookup(pos=p["pos"], limit=100)
@@ -467,7 +467,7 @@ class ReleaseTests(TestCase):
         self.assertEqual(self.lookup("i2223", pos="a")["items"][0]["id"], "ukadj-white-colour")
 
     def test_pilot_cards_preserve_readings_case_endpoints_and_directions(self):
-        for pos, expected_edges in (("v", 2228), ("a", 2316), ("r", 2814)):
+        for pos, expected_edges in (("v", 3000), ("a", 2760), ("r", 3740)):
             total = self.lookup(pos=pos, limit=1)["total"]
             ids = [h["id"] for offset in range(0, total, 100)
                    for h in self.lookup(pos=pos, offset=offset, limit=100)["items"]]
@@ -540,9 +540,9 @@ class ReleaseTests(TestCase):
     def test_adverbs_preserve_senses_citations_and_reviewed_links(self):
         pilots = self.client.get(BASE + "/dataset").json()["pilots"]
         sources = next(p["source_sha256"] for p in pilots if p["pos"] == "r")
-        manifest = json.loads((SOURCE / "experiments/adv3000_recovery_20261213/exports/manifest.json").read_text())
-        review_files = ["baseline/" * depth + "accepted.jsonl" for depth in range(5)]
-        for name in ["candidates.jsonl", *review_files]:
+        manifest = json.loads((SOURCE / "experiments/adv4000_finish_20261215/exports/manifest.json").read_text())
+        review_files = ["baseline/" * depth + "accepted.jsonl" for depth in range(8)]
+        for name in ["baseline/" * 3 + "candidates.jsonl", *review_files]:
             self.assertEqual(sources[name], manifest["files"][name])
         hits = self.lookup("раніше", pos="r")
         self.assertEqual(hits["exact_total"], 4)
@@ -582,6 +582,25 @@ class ReleaseTests(TestCase):
         self.assertFalse(card["relations"])
         self.assertFalse(card["decisions"])
 
+    def test_adverb_phrases_and_independent_quotation_sources(self):
+        self.assertEqual(self.lookup("по праву", pos="r")["items"][0]["id"], "ukadv-ss-avp0009")
+        phrase, = self.detail("ukadv-ss-avp0009")["readings"]
+        self.assertEqual(phrase["adverb"]["ambiguity"]["entry_headword"], "право")
+        self.assertIsNone(phrase["corpus"])
+        self.assertEqual(self.detail("ukadv-ss-av6984")["readings"][0]["grammar"]["id"], "vesum:csv:219619")
+        for key, dictionary, witness in (("av7013", "mph", "sum"), ("av7096", "pol", "sum"),
+                                         ("av8686", "ulif", "synonimy_info"), ("avc0003", "sum11", "plug")):
+            concept = "ukadv-ss-" + key
+            item = self.detail(concept)["readings"][0]["evidence"][0]
+            source = item["example_source"]
+            self.assertEqual((item["source"], source["source"]), (dictionary, witness))
+            self.assertNotEqual(item["url"], source["url"])
+            self.assertEqual(item["example_selector"], source["selector"])
+            self.assertContains(self.client.get("/concept/" + concept), f'cite="{source["url"]}"')
+        plug = self.detail("ukadv-ss-avc0003")["readings"][0]["evidence"][0]["example_source"]
+        self.assertEqual((plug["author"], plug["title"], plug["date"]),
+                         ("Людмила Старицька-Черняхівська", "Діамантовий перстень", "1929"))
+
     def test_reviewed_verb_pairs_keep_the_order_used_for_aspect_checks(self):
         card = self.detail("ukv40-ss-vx1011")
         case = next(c for c in card["decisions"] if c["id"] == "vr26-vx0022-vx1011")
@@ -595,7 +614,7 @@ class ReleaseTests(TestCase):
         self.assertEqual(edge["type"], "hypernym")
 
     def test_read_only_api_paging_errors_and_openapi(self):
-        self.assertEqual(self.lookup(offset=13580)["items"], [])
+        self.assertEqual(self.lookup(offset=16000)["items"], [])
         for params in [{"limit": 0}, {"limit": 101}, {"offset": -1}, {"filter": "unknown"}, {"pos": "other"}, {"q": "a" * 201}]:
             self.assertEqual(self.client.get(BASE + "/synsets", params).status_code, 422)
         self.assertEqual(self.client.get(BASE + "/synsets/unknown").status_code, 404)
@@ -623,7 +642,7 @@ class ReleaseTests(TestCase):
              patch.object(Release.objects, "create", side_effect=RuntimeError("interrupted")):
             with self.assertRaisesRegex(RuntimeError, "interrupted"):
                 import_release(EXPORTS)
-        self.assertEqual(Synset.objects.count(), 13580)
+        self.assertEqual(Synset.objects.count(), 16000)
         self.assertEqual(self.detail(ROOT)["label"], "сутність")
         self.assertEqual(Release.objects.get().metadata, before)
 

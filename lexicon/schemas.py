@@ -298,18 +298,37 @@ class QuotedWork(Schema):
     url: str = Field(description="Посилання на першоджерело літературної цитати.")
 
 
+class ExampleSource(Schema):
+    source: Literal["sum", "sum11", "synonimy_info", "plug"]
+    id: int | str
+    line: int
+    selector: str
+    url: str
+    author: str | None = None
+    title: str | None = None
+    date: str | None = None
+    start: int | None = None
+    end: int | None = None
+    metadata: str | None = None
+    original: str | None = None
+    orthography: str | None = None
+    style: str | None = None
+
+
 class PilotCitation(Schema):
-    source: Literal["sum", "sum11", "ukwikt", "mph", "pol"] = Field(
-        description="Код джерела. sum позначає СУМ-20, sum11 — СУМ-11, ukwikt — український Вікісловник.")
+    source: Literal["sum", "sum11", "ukwikt", "mph", "pol", "ulif"] = Field(
+        description="Джерело тлумачення. sum — СУМ-20, sum11 — СУМ-11, ukwikt — Вікісловник, mph і pol — словники синонімів, ulif — УЛІФ.")
     key: dict[str, str | int]
     line: int
     selector: str = Field(description="JSON Pointer до точного місця у словниковому записі.")
     text: str | None
     url: str | None
-    example: str | None = Field(None, description="Уривок для публічної картки. Повний словниковий приклад визначає example_selector.")
-    attribution: str | None = Field(None, description="Атрибуція, збережена у словниковому джерелі.")
+    example: str | None = Field(None, description="Уривок для публічної картки. Поле example_selector вказує на приклад у джерелі.")
+    attribution: str | None = Field(None, description="Атрибуція цитати в джерелі прикладу.")
     example_selector: str | None = None
-    example_provenance: Literal["attested"] | None = Field(None, description="Походження цитати зі словникового запису.")
+    example_source: ExampleSource | None = Field(
+        None, description="Окреме джерело цитати. Якщо null, приклад узято з того самого запису, що й тлумачення.")
+    example_provenance: Literal["attested"] | None = Field(None, description="Засвідчений приклад зі словника або корпусу.")
     quoted_work: QuotedWork | None = Field(None, description="Автор, назва й посилання на твір, коли його вдалося встановити.")
 
 
@@ -328,11 +347,15 @@ class EnglishReference(Schema):
 
 
 class PilotGrammar(Schema):
-    id: int
+    id: int | str
     line: int
     stressed_lemma: str
     description: str
     pos_code: str
+    source: str | None = None
+    selector: str | None = None
+    label: str | None = None
+    url: str | None = None
 
 
 class PilotFrequency(Schema):
@@ -353,7 +376,7 @@ class PilotEndpoint(Schema):
     lemma: str
 
 
-class AdverbDerivation(Schema):
+class AdjectiveReference(Schema):
     """Прикметникове значення СУМ, на яке посилається тлумачення прислівника."""
     source: Literal["sum", "sum11"]
     id: int
@@ -365,13 +388,36 @@ class AdverbDerivation(Schema):
     url: str
 
 
+class AdverbDerivation(AdjectiveReference):
+    homonym: str | None = None
+    synonym_targets: list[AdjectiveReference] = Field(default_factory=list)
+
+
 class AdverbAmbiguity(Schema):
     derivation_readings: int
-    glosses_in_sense: int
+    glosses_in_sense: int | None = None
     grammar_other_pos: list[str]
     adjective_selection: str | None = None
-    source_example_scope: Literal["numbered sense"] | None = None
+    source_example_scope: str | None = None
     glosses_of_numbered_sense: list[str] | None = None
+    quotation_scope: str | None = None
+    lexical_reading: str | None = None
+    article: str | None = None
+    article_header: str | None = None
+    block: int | None = None
+    header_block: int | None = None
+    governing_block: int | None = None
+    printed_context: str | None = None
+    printed_form: str | None = None
+    usage: str | None = None
+    literal_article_context: dict[str, str] | None = None
+    group: str | None = None
+    scope: str | None = None
+    words: list[str] | None = None
+    entry_headword: str | None = None
+    heading_block: str | None = None
+    heading_selector: str | None = None
+    source_letter: str | None = None
 
 
 class AdverbVoteCandidate(Schema):

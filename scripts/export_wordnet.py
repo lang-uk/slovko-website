@@ -54,11 +54,13 @@ def child(parent, tag, **attrs):
 def add_examples(node, reading):
     for item in reading.get("evidence", []):
         if item.get("example"):
-            work = item.get("quoted_work") or {}
+            witness = item.get("example_source") or {}
+            work = item.get("quoted_work") or witness
             child(node, "Example", language="uk", dc_type=item["example_provenance"],
                   dc_creator=work.get("author") or item.get("attribution"),
+                  dc_date=work.get("date"),
                   dc_title=work.get("title"), dc_source=work.get("url") or item.get("url") or item["source"],
-                  dc_relation=item.get("url") if work else None).text = item["example"]
+                  dc_relation=item.get("url") if item.get("quoted_work") else None).text = item["example"]
     for text in reading.get("constructed_examples") or []:
         child(node, "Example", language="uk", dc_type="constructed").text = text
 

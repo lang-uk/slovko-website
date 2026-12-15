@@ -8,9 +8,9 @@ from .search import index_fields
 from .sources import check_file, read_json
 
 EXPORTS = {
-    "v": ("verb3049_20261210", "6cbc07021205891999ce7ae5268fd4494960719063edf38a5f9192fd50d54e76"),
-    "a": ("adj3531_20261213", "7dce092a56f12a97b3b52b308486ffcba222836612839035e8700adf03c26e15"),
-    "r": ("adv3000_recovery_20261213", "d1348c59e6ebce9c5c5a44460ec46a74d72ddfad47e55e5379aa3e4665002466"),
+    "v": ("verb4000_20261215", "79fc2e4110a8f1bd1e06298c28152563e5544249e052693087bd9806d67e9722"),
+    "a": ("adj4000_20261215", "48a8b01c4eb161a36670ecbf1cfa0f3143c628faac3d1199faf6a47b9888ac43"),
+    "r": ("adv4000_finish_20261215", "d21538a410efe9065e2819c861e2d6b912a75fadd2d4dbe6c762993d80bd9388"),
 }
 
 
@@ -33,24 +33,31 @@ def read_inputs(root, pos):
             files[name] = [json.loads(line) for line in stream] if name.endswith(".jsonl") else json.load(stream)
     if pos == "r":
         # Earlier reviews establish the left/right order of an existing pair.
-        files["accepted.jsonl"] = [row for name in reversed(review_files) for row in files[name]]
-        # A reviewer can suggest a sense that never received a public concept ID.
-        reviews = files["accepted.jsonl"]
-        targets = {vote["target"] for row in reviews for vote in row["relation_votes"].values() if vote["target"]}
-        unpublished = targets - {row["id"] for row in reviews}
-        if unpublished:
-            name = "candidates.jsonl"
+        reviews = [row for name in reversed(review_files) for row in files[name]]
+        published = {row["id"] for row in reviews}
+        files["vote_candidates"] = {}
+        for review_file in review_files:
+            # Resolve an unpublished target in the same batch as the vote that named it.
+            targets = {v["target"] for row in files[review_file] for v in row["relation_votes"].values() if v["target"]}
+            unpublished = targets - published
+            if not unpublished:
+                continue
+            name = review_file.removesuffix("accepted.jsonl") + "candidates.jsonl"
             inputs[name] = manifest["files"][name]
             with check_file(exports / name, inputs[name]).open(encoding="utf-8") as stream:
                 candidates = [row for row in map(json.loads, stream) if row["id"] in unpublished]
-            files["vote_candidates"] = {row["id"]: {"id": row["id"], "lemma": row["lemma"]} for row in candidates}
-            if len(candidates) != len(unpublished) or files["vote_candidates"].keys() != unpublished:
+            if len(candidates) != len(unpublished) or {row["id"] for row in candidates} != unpublished:
                 raise ValueError("Missing or repeated adverb vote candidate")
+            for candidate in candidates:
+                item = {"id": candidate["id"], "lemma": candidate["lemma"]}
+                if files["vote_candidates"].setdefault(item["id"], item) != item:
+                    raise ValueError("Conflicting adverb vote candidate")
+        files["accepted.jsonl"] = reviews
     return files, manifest, {"manifest.json": manifest_digest, **inputs}
 
 
 def citation(source, key, line, selector, text):
-    source = {"sum16": "sum", "wik": "ukwikt"}.get(source, source)
+    source = {"sum16": "sum", "wik": "ukwikt", "mphdict_synsets": "mph", "poluha": "pol"}.get(source, source)
     url, _ = source_link(source, str(next(iter(key.values()))))
     return {"source": source, "key": key, "line": line, "selector": selector, "text": text, "url": url}
 
@@ -84,6 +91,13 @@ def lexical_cards(files):
                 ref["attribution"] = example.get("ex_src") or " · ".join([example["author"], example["title"]])
                 ref["example_selector"] = anchor["example_selector"]
                 ref["example_provenance"] = "attested"
+                if witness := anchor.get("example_source"):
+                    url = web_url(witness["url"])
+                    if not url or witness["selector"] != ref["example_selector"]:
+                        raise ValueError(f"Invalid independent example source for {sense}")
+                    ref["example_source"] = {**witness, "url": url}
+                    if example.get("work"):
+                        ref["example_source"].update(author=example["author"], title=example["work"], date=example.get("date"))
             refs = [ref]
             if target := anchor.get("synonym_reference"):
                 target_ref = citation(target["source"], {"id": target["id"], "lemma": target["lemma"]},
@@ -94,7 +108,8 @@ def lexical_cards(files):
                 "id": sense, "entry_id": entry["id"], "lemma": entry["lemma"], "definition": entry["definition"],
                 **({"aspect": entry["aspect"]} if "aspect" in entry else {}), "domain": entry["domain"], "evidence": refs,
                 "grammar": record["grammar"], "corpus": record["corpus"],
-                "source_sense_number": anchor.get("sense_id"), "constructed_examples": record.get("constructed_examples", []),
+                "source_sense_number": None if anchor["source"] == "mphdict_synsets" else anchor.get("sense_id"),
+                "constructed_examples": record.get("constructed_examples", []),
             })
         cards[node["id"]] = {"definition": node["definition"], "readings": readings}
     return cards, by_evidence
@@ -223,7 +238,8 @@ def adverb_graph(files):
             if row["relation"] == {"target": target, "type": kind}:
                 cases[pair]["status"] = "accepted"
         reading["adverb"] = {
-            **{field: source[field] for field in ("sense_selector", "sum_pos", "homonym", "usage_labels", "ambiguity", "derivation")},
+            **{field: source[field] for field in ("sense_selector", "homonym", "usage_labels", "ambiguity", "derivation")},
+            "sum_pos": source.get("sum_pos", ""),
             "dictionary_pos": source.get("dictionary_pos"),
             "review_rationales": {"a": row["rationale_a"], "b": row["rationale_b"]}, "relation_votes": votes,
         }

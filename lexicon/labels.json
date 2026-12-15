@@ -6,7 +6,7 @@
     "ili": "Міжмовний індекс (ILI)", "oewn": "Open English WordNet", "wikidata": "Wikidata",
     "ukwikt": "Вікісловник", "synonimy_info": "Словник синонімів", "antonimy_info": "Словник антонімів",
     "external_fragment": "Зовнішнє джерело", "ukwn": "Словко", "grac": "ГРАК",
-    "mph": "Словник синонімів МФС", "pol": "Словник синонімів Л. Полюги"
+    "mph": "Словник синонімів МФС", "pol": "Словник синонімів Л. Полюги", "plug": "Корпус PluG"
   },
   "linkKinds": {
     "record": "стаття", "lookup": "пошук слова", "resource": "сторінка ресурсу", "counterpart": "запис в Open English WordNet"

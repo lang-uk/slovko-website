@@ -33,8 +33,8 @@ test('the home page gives each part of speech a primary link in HTML and React',
     ])), raw);
   for (const cards of versions) {
     expect(cards).toEqual([['Іменники', '4 000 понять', '/browse?pos=n'],
-      ['Дієслова', '3 049 понять', '/browse?pos=v'], ['Прикметники', '3 531 поняття', '/browse?pos=a'],
-      ['Прислівники', '3 000 понять', '/browse?pos=r']]);
+      ['Дієслова', '4 000 понять', '/browse?pos=v'], ['Прикметники', '4 000 понять', '/browse?pos=a'],
+      ['Прислівники', '4 000 понять', '/browse?pos=r']]);
   }
   if (isMobile) {
     const lastCollection = await page.locator('.entry-card').last().boundingBox();
@@ -42,7 +42,7 @@ test('the home page gives each part of speech a primary link in HTML and React',
     expect(lastCollection.y + lastCollection.height).toBeLessThan(example.y);
   }
   await page.getByRole('region', { name: 'Дослідні добірки' }).getByRole('link', { name: /Прислівники/ }).click();
-  await expect(page.getByRole('status')).toHaveText('3 000 понять');
+  await expect(page.getByRole('status')).toHaveText('4 000 понять');
   await page.getByRole('textbox').fill('раніше');
   await page.getByRole('button', { name: 'Знайти' }).click();
   await expect(page.getByRole('region', { name: '«раніше» · 4 значення' }).getByRole('link')).toHaveCount(4);
@@ -59,6 +59,23 @@ test('both audited senses of втеча are searchable and link to their broader
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('відхід');
 });
 
+test('the 16,000-concept edition links new senses and distinguishes quotation sources', async ({ page }) => {
+  await page.goto('/concept/ukv40-ss-vx1185');
+  await page.getByRole('button', { name: 'Копіювати посилання' }).waitFor();
+  await expect(page.locator('a[href*="/concept/ukv40-ss-vx0496"]').first()).toContainText('бажати');
+  await page.goto('/concept/ukadj-ax0707');
+  await page.getByRole('button', { name: 'Копіювати посилання' }).waitFor();
+  await expect(page.locator('a[href*="/concept/ukadj-ax3088"]').first()).toContainText('аморальний');
+  for (const [prefix, corpus] of [['', 'Корпус PluG'], ['/en', 'PluG corpus']]) {
+    await page.goto(prefix + '/concept/ukadv-ss-avc0003');
+    const example = page.locator('figure.pilot-example').filter({ hasText: 'Діамантовий перстень' });
+    await expect(example.locator('blockquote')).toHaveAttribute('cite', 'https://zenodo.org/records/19482961');
+    await expect(example.getByRole('link', { name: corpus })).toHaveAttribute('href', 'https://zenodo.org/records/19482961');
+    await expect(example.locator('a[href*="sum11"]')).toHaveCount(0);
+    await expect(page.locator('a[href*="sum11.wdbk.org"]').first()).toBeVisible();
+  }
+});
+
 test('the citation page offers the direct archive download in the server and interactive copy', async ({ page }) => {
   const response = await page.goto('/about#citations');
   const raw = await response.text();
@@ -73,7 +90,7 @@ test('the citation page offers the direct archive download in the server and int
   expect(versions[0]).toEqual(versions[1]);
   expect(versions[0]).toMatchObject({ heading: 'Статус публікації', download: 'https://zenodo.org/records/25028497/files/slovko-wordnet-2026-12-10-10080.zip?download=1', rights: false });
   expect(versions[0].archive).toMatch(/Архів даних · 10\s080 понять/);
-  expect(versions[0].paragraphs.join(' ')).toMatch(/На сайті доступно 13\s580 понять/);
+  expect(versions[0].paragraphs.join(' ')).toMatch(/На сайті доступно 16\s000 понять/);
 });
 
 test('get the archive instructions, download the converter and switch languages at the wn example', async ({ page }) => {

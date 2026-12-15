@@ -35,6 +35,20 @@ function PilotLinks({ node, context }) {
   </aside>;
 }
 
+function AttestedExample({ item, senseNumber }) {
+  const source = item.example_source || item;
+  const work = item.quoted_work;
+  return <figure className="pilot-example">
+    <blockquote lang="uk" cite={work?.url || source.url || undefined}>{item.example}</blockquote>
+    <figcaption>{t('Засвідчений приклад ·')} {work
+      ? <span lang="uk">{work.author}, <cite><a href={work.url}>«{work.title}»</a></cite></span>
+      : item.attribution}
+      {source.url && <> · <a href={source.url}>{sourceNames[source.source]}
+        {!item.example_source && senseNumber > 0 && ', ' + t('значення {number}', { number: senseNumber })}</a></>}
+    </figcaption>
+  </figure>;
+}
+
 function ReadingEvidence({ reading }) {
   const ref = reading.reference;
   const adverb = reading.adverb;
@@ -43,11 +57,7 @@ function ReadingEvidence({ reading }) {
     <ul className="plain-list">{reading.evidence.map((e, index) => <li key={e.source + e.line + e.selector}>
       <strong>{e.url ? <a href={e.url}>{sourceNames[e.source]}</a> : sourceNames[e.source]}</strong>
       <p lang="uk">{e.text}</p>
-      {e.example && <figure className="pilot-example"><blockquote lang="uk" cite={e.quoted_work?.url || e.url || undefined}>{e.example}</blockquote>
-        <figcaption>{t('Засвідчений приклад ·')} {e.quoted_work
-          ? <span lang="uk">{e.quoted_work.author}, <cite><a href={e.quoted_work.url}>«{e.quoted_work.title}»</a></cite></span>
-          : e.attribution}{e.url && <> · <a href={e.url}>{sourceNames[e.source]}
-            {index === 0 && reading.source_sense_number != null && ', ' + t('значення {number}', { number: reading.source_sense_number })}</a></>}</figcaption></figure>}
+      {e.example && <AttestedExample item={e} senseNumber={index === 0 ? reading.source_sense_number : null} />}
       <small className="subtle">{t('Запис')} {Object.values(e.key).join(', ')} · <code>{e.selector}</code></small>
     </li>)}</ul>
     {reading.constructed_examples?.map(example => <figure className="pilot-example" key={example}>

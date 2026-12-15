@@ -16,7 +16,7 @@ test('distinguish the live dictionary from the downloadable and original archive
   await expect(software.getByRole('link', { name: /^DOI / })).toHaveAttribute('href', 'https://doi.org/10.5281/zenodo.24724246');
   const status = page.getByRole('region', { name: 'Статус публікації' });
   await expect(citations).toContainText('Цей випуск даних поки що не має DOI.');
-  await expect(status).toContainText('На сайті доступно 13 580 понять.');
+  await expect(status).toContainText('На сайті доступно 16 000 понять.');
   await expect(status.getByRole('link')).toHaveAttribute('href', 'https://lang.org.ua/uk/contacts/');
   await expect(data.getByRole('link', { name: 'Завантажити ZIP із Zenodo' })).toHaveAttribute('href', 'https://zenodo.org/records/25028497/files/slovko-wordnet-2026-12-10-10080.zip?download=1');
 });
@@ -171,7 +171,7 @@ test('find verbs in shared search, follow aspect and manner, and retain the sear
 test('distinguish adjective readings, follow a contrast, and keep a held pair out of the graph', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('region', { name: 'Дослідні добірки' }).getByRole('link', { name: /^Прикметники/ }).click();
-  await expect(page.getByRole('status')).toHaveText('3 531 поняття');
+  await expect(page.getByRole('status')).toHaveText('4 000 понять');
   await page.getByRole('textbox').fill('білий');
   await page.getByRole('textbox').press('Enter');
   const white = page.getByRole('region', { name: '«білий» · 3 значення' });
