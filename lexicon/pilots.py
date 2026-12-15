@@ -8,9 +8,9 @@ from .search import index_fields
 from .sources import check_file, read_json
 
 EXPORTS = {
-    "v": ("verb4000_20261215", "79fc2e4110a8f1bd1e06298c28152563e5544249e052693087bd9806d67e9722"),
-    "a": ("adj4000_20261215", "48a8b01c4eb161a36670ecbf1cfa0f3143c628faac3d1199faf6a47b9888ac43"),
-    "r": ("adv4000_finish_20261215", "d21538a410efe9065e2819c861e2d6b912a75fadd2d4dbe6c762993d80bd9388"),
+    "v": ("verb5000_20261215", "f410273c899130efac58ba2b1d2c9e939ad347bd10a75badf730fbbe47f0eda4"),
+    "a": ("adj5000_20261215", "ea560e8e15766dcf08240040be8285429f5e347c9ff10e9e588683e90a170218"),
+    "r": ("adv4427_20261215", "b3539e35ddc42f5c20c2c102c403eed3fbc7a9734598e4dfbf0afbd1a1adc357"),
 }
 
 
@@ -66,6 +66,18 @@ def endpoint(concept_id, reading):
     return {"concept_id": concept_id, "sense_id": reading["id"], "lemma": reading["lemma"]}
 
 
+def example_source(anchor, sense):
+    witness = anchor["example_source"]
+    url = web_url(witness["url"])
+    if not url or witness["selector"] != anchor["example_selector"]:
+        raise ValueError(f"Invalid independent example source for {sense}")
+    ref = {**witness, "url": url}
+    example = anchor["example"]
+    if example.get("work"):
+        ref.update(author=example["author"], title=example["work"], date=example.get("date"))
+    return ref
+
+
 def lexical_cards(files):
     rows = files["graph.jsonl"]
     entries = {row["sense"]: row for row in rows if row["kind"] == "entry"}
@@ -85,19 +97,25 @@ def lexical_cards(files):
             if anchor["source"] == "sum11":
                 # The TSV row identifies the evidence. Its public lookup uses the headword.
                 ref["url"] = web_url(anchor["url"])
+            if anchor.get("scope") == "adverb_registration_only":
+                # The grammatical record attests the part of speech, not the editorial gloss.
+                if anchor["definition"] is not None or record.get("scope") != "editorial_adverb":
+                    raise ValueError(f"Unexpected grammatical evidence for {sense}")
+                ref["key"]["lemma"] = anchor["lemma"]
+                if anchor["source"] in ("vesum", "vesum_base"):
+                    ref["url"], _ = source_link("vesum", anchor["lemma"])
+                elif anchor["source"] == "grammar":
+                    ref["url"] = "https://github.com/LinguisticAndInformationSystems/mphdict"
+                else:
+                    raise ValueError(f"Unknown grammatical source for {sense}")
             example = anchor.get("example")
             if example:
                 ref["example"] = example.get("ex_text") or example["text"]
                 ref["attribution"] = example.get("ex_src") or " · ".join([example["author"], example["title"]])
                 ref["example_selector"] = anchor["example_selector"]
                 ref["example_provenance"] = "attested"
-                if witness := anchor.get("example_source"):
-                    url = web_url(witness["url"])
-                    if not url or witness["selector"] != ref["example_selector"]:
-                        raise ValueError(f"Invalid independent example source for {sense}")
-                    ref["example_source"] = {**witness, "url": url}
-                    if example.get("work"):
-                        ref["example_source"].update(author=example["author"], title=example["work"], date=example.get("date"))
+                if anchor.get("example_source"):
+                    ref["example_source"] = example_source(anchor, sense)
             refs = [ref]
             if target := anchor.get("synonym_reference"):
                 target_ref = citation(target["source"], {"id": target["id"], "lemma": target["lemma"]},
@@ -239,10 +257,17 @@ def adverb_graph(files):
                 cases[pair]["status"] = "accepted"
         reading["adverb"] = {
             **{field: source[field] for field in ("sense_selector", "homonym", "usage_labels", "ambiguity", "derivation")},
+            **{field: source[field] for field in ("scope", "supporting_adjective") if field in source},
             "sum_pos": source.get("sum_pos", ""),
             "dictionary_pos": source.get("dictionary_pos"),
             "review_rationales": {"a": row["rationale_a"], "b": row["rationale_b"]}, "relation_votes": votes,
         }
+        if source.get("scope") == "editorial_adverb":
+            # Retain the second reference without reproducing another passage.
+            other = source["corroboration"]
+            reading["adverb"]["corroboration"] = {
+                **example_source(other, reading["id"]), "attribution": other["example"]["ex_src"],
+            }
 
     edges = defaultdict(list)
     seen = set()
@@ -288,7 +313,7 @@ def project_pilots(root):
             terms = [card["definition"]]
             for reading in readings:
                 terms.extend([reading["id"], reading["definition"], reading.get("entry_id", "")])
-                terms.extend(e["text"] for e in reading["evidence"])
+                terms.extend(e["text"] for e in reading["evidence"] if e["text"] is not None)
                 if ref := reading.get("reference"):
                     terms.extend([ref["id"], ref["ili"]])
             summaries.append(Synset(

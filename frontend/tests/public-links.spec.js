@@ -32,9 +32,9 @@ test('the home page gives each part of speech a primary link in HTML and React',
       link.getAttribute('href'),
     ])), raw);
   for (const cards of versions) {
-    expect(cards).toEqual([['Іменники', '4 000 понять', '/browse?pos=n'],
-      ['Дієслова', '4 000 понять', '/browse?pos=v'], ['Прикметники', '4 000 понять', '/browse?pos=a'],
-      ['Прислівники', '4 000 понять', '/browse?pos=r']]);
+    expect(cards).toEqual([['Іменники', '4 148 понять', '/browse?pos=n'],
+      ['Дієслова', '5 000 понять', '/browse?pos=v'], ['Прикметники', '5 000 понять', '/browse?pos=a'],
+      ['Прислівники', '4 427 понять', '/browse?pos=r']]);
   }
   if (isMobile) {
     const lastCollection = await page.locator('.entry-card').last().boundingBox();
@@ -42,7 +42,7 @@ test('the home page gives each part of speech a primary link in HTML and React',
     expect(lastCollection.y + lastCollection.height).toBeLessThan(example.y);
   }
   await page.getByRole('region', { name: 'Дослідні добірки' }).getByRole('link', { name: /Прислівники/ }).click();
-  await expect(page.getByRole('status')).toHaveText('4 000 понять');
+  await expect(page.getByRole('status')).toHaveText('4 427 понять');
   await page.getByRole('textbox').fill('раніше');
   await page.getByRole('button', { name: 'Знайти' }).click();
   await expect(page.getByRole('region', { name: '«раніше» · 4 значення' }).getByRole('link')).toHaveCount(4);
@@ -59,7 +59,7 @@ test('both audited senses of втеча are searchable and link to their broader
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('відхід');
 });
 
-test('the 16,000-concept edition links new senses and distinguishes quotation sources', async ({ page }) => {
+test('the explorer links related senses and distinguishes quotation sources', async ({ page }) => {
   await page.goto('/concept/ukv40-ss-vx1185');
   await page.getByRole('button', { name: 'Копіювати посилання' }).waitFor();
   await expect(page.locator('a[href*="/concept/ukv40-ss-vx0496"]').first()).toContainText('бажати');
@@ -73,6 +73,21 @@ test('the 16,000-concept edition links new senses and distinguishes quotation so
     await expect(example.getByRole('link', { name: corpus })).toHaveAttribute('href', 'https://zenodo.org/records/19482961');
     await expect(example.locator('a[href*="sum11"]')).toHaveCount(0);
     await expect(page.locator('a[href*="sum11.wdbk.org"]').first()).toBeVisible();
+  }
+});
+
+test('follow the new noun hierarchy and check the sources for an editorial adverb', async ({ page }) => {
+  await page.goto('/concept/ukwn-02329084-n');
+  await page.locator('a[href*="/concept/ukwn-02326554-n"]').filter({ hasText: 'зайцеві' }).first().click();
+  await expect(page.getByRole('heading', { name: 'зайцеві', exact: true }).first()).toBeVisible();
+  for (const [prefix, explanation] of [['', 'Словник підтверджує частину мови.'], ['/en', 'The dictionary confirms the part of speech.']]) {
+    const response = await page.goto(prefix + '/concept/ukadv-ss-avr06827');
+    const html = await response.text();
+    expect(html).toContain(explanation);
+    expect(html).toContain('uk.wikipedia.org/?curid=2789157');
+    await expect(page.getByText(explanation, { exact: false })).toBeVisible();
+    await expect(page.locator('figure.pilot-example blockquote')).toHaveAttribute('cite', /pravda\.com\.ua/);
+    await expect(page.locator('a[href*="uk.wikipedia.org/?curid=2789157"]')).toBeVisible();
   }
 });
 
@@ -105,7 +120,7 @@ test('the citation page offers the direct archive download in the server and int
   expect(versions[0]).toEqual(versions[1]);
   expect(versions[0]).toMatchObject({ heading: 'Статус публікації', download: 'https://zenodo.org/records/25028497/files/slovko-wordnet-2026-12-10-10080.zip?download=1', rights: false });
   expect(versions[0].archive).toMatch(/Архів даних · 10\s080 понять/);
-  expect(versions[0].paragraphs.join(' ')).toMatch(/На сайті доступно 16\s000 понять/);
+  expect(versions[0].paragraphs.join(' ')).toMatch(/На сайті доступно 18\s575 понять/);
 });
 
 test('get the archive instructions, download the converter and switch languages at the wn example', async ({ page }) => {

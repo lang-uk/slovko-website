@@ -126,10 +126,15 @@ def add_card(lexicon, entries, card):
         gloss = definitions.get(sid, {})
         restricted = f"membership:sense:{sid}" in claims or f"definition:{gloss.get('id')}" in claims
         sources = [e["url"] for e in reading.get("evidence", []) if e.get("url")]
+        adverb = reading.get("adverb") or {}
+        source = sources[0] if sources else None
+        if adverb.get("scope") == "editorial_adverb":
+            source = f"{SITE}/concept/{key}"
+        corroboration = adverb.get("corroboration") or {}
         sense = child(entries[eid], "Sense", id=xml_id("s", sid), synset=key, dc_identifier=sid,
                       status="restricted" if restricted else reading.get("status"),
                       dc_description=reading.get("definition") or gloss.get("text"),
-                      dc_source=sources[0] if sources else None, dc_subject=reading.get("domain"))
+                      dc_source=source, dc_relation=corroboration.get("url"), dc_subject=reading.get("domain"))
         if reading.get("lexicalized") is not None:
             sense.set("lexicalized", str(reading["lexicalized"]).lower())
         senses[sid] = sense

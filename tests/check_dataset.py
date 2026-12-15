@@ -22,11 +22,15 @@ CONTENTS = {
 
 def unpack(bundle, folder):
     with zipfile.ZipFile(bundle) as archive:
-        assert sorted(archive.namelist()) == sorted(CONTENTS | {"SHA256SUMS"})
+        contents = CONTENTS.copy()
+        if "RELEASE-NOTES.md" in archive.namelist():
+            contents.add("RELEASE-NOTES.md")
+            assert b"(RELEASE-NOTES.md)" in archive.read("README.md")
+        assert sorted(archive.namelist()) == sorted(contents | {"SHA256SUMS"})
         archive.extractall(folder)
     lines = (folder / "SHA256SUMS").read_text(encoding="utf-8").splitlines()
     checksums = {name: sha for sha, name in (line.split("  ") for line in lines)}
-    assert checksums.keys() == CONTENTS and len(lines) == len(CONTENTS)
+    assert checksums.keys() == contents and len(lines) == len(contents)
     for name, sha in checksums.items():
         with (folder / name).open("rb") as file:
             assert hashlib.file_digest(file, "sha256").hexdigest() == sha, name
@@ -85,6 +89,10 @@ def check_cards(folder, db, uk):
             assert expected == {(s.metadata()["identifier"], s.word().lemma()) for s in members}, key
             for sense in members:
                 sid = sense.metadata()["identifier"]
+                adverb = next((r.get("adverb") for r in card.get("readings", []) if r["id"] == sid), None)
+                if adverb and adverb.get("scope") == "editorial_adverb":
+                    assert sense.metadata()["source"] == f"https://wordnet.lang.org.ua/concept/{key}"
+                    assert sense.metadata()["relation"] == adverb["corroboration"]["url"]
                 actual = {(r.subtype if r.name == "other" else r.name, target.metadata()["identifier"])
                           for r, target in sense.relations(data=True).items()}
                 links = set()

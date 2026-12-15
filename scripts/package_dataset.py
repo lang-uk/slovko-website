@@ -3,6 +3,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import shutil
 import sqlite3
 import tempfile
@@ -102,7 +103,7 @@ def archive(folder, output, stamp):
                 shutil.copyfileobj(src, dest)
 
 
-def build(source, notices, folder, stamp):
+def build(source, notices, folder, stamp, release_notes=None, zenodo_record=None):
     for name in NOTICES:
         shutil.copyfile(notices / name, folder / name)
     public_database(source, folder / "slovko.sqlite3")
@@ -111,10 +112,20 @@ def build(source, notices, folder, stamp):
     if total != sum(counts.values()) or senses != meta["stats"]["members"] + sum(p["senses"] for p in meta["pilots"]):
         raise ValueError("XML coverage differs from the release inventory")
     guide = (ROOT / "docs" / "DATA.md").read_text(encoding="utf-8")
-    heading = (f"**slovko:{stamp}** · {total:,} понять · {senses:,} значень слів\n\n"
+    heading = (f"**slovko:{stamp}** · Понять — {total:,} · Значень слів — {senses:,}\n\n"
                f"Іменники — {counts['n']:,} · дієслова — {counts['v']:,} · прикметники — {counts['a']:,} · "
                f"прислівники — {counts['r']:,}.\n\n").replace(",", "\u202f")
     title, body = guide.split("\n\n", 1)
+    if release_notes:
+        shutil.copyfile(release_notes, folder / "RELEASE-NOTES.md")
+        heading += "[Що змінилося у випуску · Release notes](RELEASE-NOTES.md)\n\n"
+    if zenodo_record:
+        if not re.fullmatch(r"[1-9][0-9]*", zenodo_record):
+            raise ValueError("Expected a numeric Zenodo version record ID")
+        doi = f"10.5281/zenodo.{zenodo_record}"
+        heading += (f"**Як цитувати · Citation**\n\nDmytro Chaplynskyi ({stamp.year}). "
+                    f"*Словко (Slovko) — набір даних українського WordNet* ({stamp}). "
+                    f"Zenodo. [{doi}](https://doi.org/{doi})\n\n")
     (folder / "README.md").write_text(f"{title}\n\n{heading}{body}", encoding="utf-8")
     return total
 
@@ -125,13 +136,15 @@ def main():
     parser.add_argument("output", type=Path, help="New directory for the ZIP and unpacked data")
     parser.add_argument("--date", required=True, type=date.fromisoformat, help="Snapshot date and lexicon version")
     parser.add_argument("--notices", required=True, type=Path, help="Directory with the three reviewed rights notices")
+    parser.add_argument("--release-notes", type=Path, help="Markdown notes to include in the archive")
+    parser.add_argument("--zenodo-record", help="Reserved version record ID for the citation inside the ZIP")
     args = parser.parse_args()
     dest = args.output.resolve()
     dest.mkdir(parents=True)
     with tempfile.TemporaryDirectory(dir=dest) as tmp:
         folder = Path(tmp) / "data"
         folder.mkdir()
-        total = build(args.database, args.notices, folder, args.date)
+        total = build(args.database, args.notices, folder, args.date, args.release_notes, args.zenodo_record)
         bundle = Path(tmp) / f"slovko-wordnet-{args.date}-{total}.zip"
         archive(folder, bundle, args.date)
         folder.rename(dest / "data")

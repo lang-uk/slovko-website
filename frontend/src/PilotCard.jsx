@@ -52,18 +52,24 @@ function AttestedExample({ item, senseNumber }) {
 function ReadingEvidence({ reading }) {
   const ref = reading.reference;
   const adverb = reading.adverb;
+  const other = adverb?.corroboration;
+  const comparison = adverb?.supporting_adjective;
   return <section className="detail-block">
     <h2>{t('Словникові джерела')}{reading.grammar && <> · {reading.grammar.stressed_lemma}</>}</h2>
+    {adverb?.scope === 'editorial_adverb' && <p>{t('Словник підтверджує частину мови. Тлумачення у Словку укладено за двома прикладами вживання.')}</p>}
+    {adverb?.scope === 'editorial_adverb_phrase' && <p>{t('Прислівникове вживання цієї сполуки ще потребує фахової перевірки.')}</p>}
     <ul className="plain-list">{reading.evidence.map((e, index) => <li key={e.source + e.line + e.selector}>
       <strong>{e.url ? <a href={e.url}>{sourceNames[e.source]}</a> : sourceNames[e.source]}</strong>
-      <p lang="uk">{e.text}</p>
+      {e.text && <p lang="uk">{e.text}</p>}
       {e.example && <AttestedExample item={e} senseNumber={index === 0 ? reading.source_sense_number : null} />}
       <small className="subtle">{t('Запис')} {Object.values(e.key).join(', ')} · <code>{e.selector}</code></small>
     </li>)}</ul>
     {reading.constructed_examples?.map(example => <figure className="pilot-example" key={example}>
       <blockquote lang="uk">{example}</blockquote><figcaption>{t('Створений приклад')}</figcaption>
     </figure>)}
-    {adverb?.derivation.length > 0 && <div><h3>{t('Значення твірного прикметника у СУМ')}</h3>
+    {other && <p>{t('Друге джерело')} · <a href={other.url}>{sourceNames[other.source]}</a> · <span lang="uk">{other.attribution}</span></p>}
+    {comparison ? <p>{t('Для порівняння')} · <a href={comparison.url}>{comparison.lemma} · {sourceNames[comparison.source]}</a> · <span lang="uk">{comparison.definition}</span></p>
+      : adverb?.derivation.length > 0 && <div><h3>{t('Значення твірного прикметника у СУМ')}</h3>
       <ul>{adverb.derivation.map(d => <li key={d.id + d.selector}><a href={d.url}>{d.lemma} · {sourceNames[d.source]}</a> · {d.definition}</li>)}</ul>
     </div>}
     {adverb && <details className="fold"><summary>{t('Як перевіряли це значення')}</summary>

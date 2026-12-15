@@ -299,9 +299,9 @@ class QuotedWork(Schema):
 
 
 class ExampleSource(Schema):
-    source: Literal["sum", "sum11", "synonimy_info", "plug"]
+    source: Literal["sum", "sum11", "synonimy_info", "plug", "news", "ukwiki", "rada"]
     id: int | str
-    line: int
+    line: int | None = None
     selector: str
     url: str
     author: str | None = None
@@ -313,11 +313,21 @@ class ExampleSource(Schema):
     original: str | None = None
     orthography: str | None = None
     style: str | None = None
+    outlet: str | None = None
+    revision: str | None = None
+    shard: int | None = None
+    crc: str | None = None
+    relation: str | None = None
+    tag: str | None = None
+
+
+class Corroboration(ExampleSource):
+    attribution: str
 
 
 class PilotCitation(Schema):
-    source: Literal["sum", "sum11", "ukwikt", "mph", "pol", "ulif"] = Field(
-        description="Джерело тлумачення. sum — СУМ-20, sum11 — СУМ-11, ukwikt — Вікісловник, mph і pol — словники синонімів, ulif — УЛІФ.")
+    source: Literal["sum", "sum11", "ukwikt", "mph", "pol", "ulif", "vesum", "vesum_base", "grammar"] = Field(
+        description="Джерело тлумачення або граматичного запису. Для vesum, vesum_base і grammar поле text порожнє, а тлумачення укладено у Словку.")
     key: dict[str, str | int]
     line: int
     selector: str = Field(description="JSON Pointer до точного місця у словниковому записі.")
@@ -347,11 +357,11 @@ class EnglishReference(Schema):
 
 
 class PilotGrammar(Schema):
-    id: int | str
-    line: int
+    id: int | str | None = None
+    line: int | None = None
     stressed_lemma: str
     description: str
-    pos_code: str
+    pos_code: str | None
     source: str | None = None
     selector: str | None = None
     label: str | None = None
@@ -388,13 +398,32 @@ class AdjectiveReference(Schema):
     url: str
 
 
-class AdverbDerivation(AdjectiveReference):
+class CitedReading(AdjectiveReference):
     homonym: str | None = None
+    usage_labels: list[str] | None = None
+
+
+class AdverbDerivation(CitedReading):
     synonym_targets: list[AdjectiveReference] = Field(default_factory=list)
+    citation_type: str | None = None
+    cited_readings: list[CitedReading] | None = None
+    expressive_targets: list[AdjectiveReference] | None = None
+    article: str | None = None
+    definition_start: int | None = None
+    labels: list[str] | None = None
+    pos: str | None = None
+
+
+class AdjectiveTag(Schema):
+    label: str
+    lemma: str
+    line: int
+    selector: str
+    source: str
 
 
 class AdverbAmbiguity(Schema):
-    derivation_readings: int
+    derivation_readings: int | None = None
     glosses_in_sense: int | None = None
     grammar_other_pos: list[str]
     adjective_selection: str | None = None
@@ -418,6 +447,17 @@ class AdverbAmbiguity(Schema):
     heading_block: str | None = None
     heading_selector: str | None = None
     source_letter: str | None = None
+    expressive_link: str | None = None
+    reference_scope: str | None = None
+    indexed_adverbs: int | None = None
+    editorial_pos: bool | None = None
+    heading: str | None = None
+    risks: list[str] | None = None
+    vesum_tags: list[PilotGrammar] | None = None
+    adjective_gloss_count: int | None = None
+    derivation_rule: str | None = None
+    vesum_adjective_tag: AdjectiveTag | None = None
+    vesum_adverb_tag: PilotGrammar | None = None
 
 
 class AdverbVoteCandidate(Schema):
@@ -433,6 +473,12 @@ class AdverbVote(Schema):
 
 
 class AdverbEvidence(Schema):
+    scope: Literal["editorial_adverb", "editorial_adverb_phrase", "dictionary_adverb"] | None = Field(
+        None, description="Роль джерела у визначенні значення прислівника або прислівникової сполуки.")
+    corroboration: Corroboration | None = Field(
+        None, description="Друге засвідчене вживання. Подано джерело й точне місце без повторного цитування.")
+    supporting_adjective: AdverbDerivation | None = Field(
+        None, description="Значення прикметника, використане для порівняння з прислівником.")
     sense_selector: str
     sum_pos: str
     dictionary_pos: str | None = Field(default=None, description="Частина мови за іншим словниковим джерелом, якщо її вказано.")

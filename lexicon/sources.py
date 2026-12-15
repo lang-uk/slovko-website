@@ -10,7 +10,10 @@ FINAL_RELEASES = {
     "75749f6ad21c228da6d31c3aa6d505e8eb437330496b12faaa715011e17ec9ef": (
         "accepted4000-expansion-draft", "5427cb85b221935a9ea10ddc2898e68bb43628415e2da5560fbab4114591f856"),
 }
-COHORT_MANIFEST = "3ee58004b03804f916c4848de109c955e4a1699ba154818268b0d7564452f6c5"
+COHORT_MANIFESTS = {
+    "3ee58004b03804f916c4848de109c955e4a1699ba154818268b0d7564452f6c5",
+    "7c8677483837a919e2429ee58a30edf8b4089c8d5a912e0ccb5a90e0839d8adb",
+}
 SELECTION = "dd357df9c9d688ced7f31975a490e18729d96d1e2d0c469b65f06b711c19888a"
 ASSESSMENTS = "550e858d08c2b08a32d273398b501adc1489e6a362451ac1d36c3010cb214100"
 
@@ -39,10 +42,10 @@ def take(row, names):
 def frozen_inputs(exports):
     raw = (exports / "manifest.json").read_bytes()
     digest = hashlib.sha256(raw).hexdigest()
-    if digest != COHORT_MANIFEST and digest not in FINAL_RELEASES:
+    if digest not in COHORT_MANIFESTS and digest not in FINAL_RELEASES:
         raise ValueError("Checksum mismatch: manifest.json")
     manifest = json.loads(raw)
-    if digest == COHORT_MANIFEST:
+    if digest in COHORT_MANIFESTS:
         verification = manifest["files"]["receipt.json"]
         audit = read_json(exports / "receipt.json", verification)
         if (manifest["cohort"] != audit["cohort"] or manifest["graph_sha256"] != audit["graph_file_sha256"]

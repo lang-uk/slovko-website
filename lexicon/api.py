@@ -17,7 +17,7 @@ class UkrainianJSON(JSONRenderer):
 
 
 api = NinjaAPI(
-    title="Словко · API", version="1.7.0", renderer=UkrainianJSON(),
+    title="Словко · API", version="1.8.0", renderer=UkrainianJSON(),
     docs=Swagger(settings={"validatorUrl": None}),
     description=(
         "Український ворднет з іменниками, дієсловами, прикметниками й прислівниками. API для читання, без ключа. "
