@@ -11,7 +11,7 @@ from xml.etree import ElementTree as ET
 
 from django.test import SimpleTestCase, TestCase, override_settings
 
-from lexicon.citations import publications_for, snapshot_key
+from lexicon.citations import publications_for
 from lexicon.graph import navigation
 from lexicon.importer import import_release
 from lexicon.models import Release, Synset
@@ -136,6 +136,9 @@ class ReleaseTests(TestCase):
             self.assertContains(response, f'rel="canonical" href="https://wordnet.lang.org.ua{path}"')
             self.assertContains(response, f'href="{archive["download_url"]}"')
             self.assertContains(response, f'href="{archive["url"]}"')
+            self.assertContains(response, f'href="{archive["release_notes_url"]}"')
+            self.assertContains(response, "WN-LMF 1.3")
+            self.assertContains(response, "W301")
             self.assertContains(response, 'download="export_wordnet.py"')
             self.assertContains(response, 'sqlite3 -readonly slovko.sqlite3')
             self.assertContains(response, f'concepts.jsonl slovko.xml --version {archive["version"]}')
@@ -226,46 +229,55 @@ class ReleaseTests(TestCase):
         response = self.client.get(BASE + "/dataset")
         self.assertEqual(response.status_code, 200)
         catalog = response.json()
-        self.assertEqual([r["kind"] for r in catalog["publications"]], ["software"])
+        current, software = catalog["publications"]
+        self.assertEqual((current["concepts"], current["version"]), (18575, "2026-12-15"))
+        self.assertEqual(current["download_url"], "https://zenodo.org/records/25255780/files/slovko-wordnet-2026-12-15-18575.zip?download=1")
+        self.assertEqual(current["release_notes_url"], "https://zenodo.org/records/25255780/files/RELEASE-NOTES.md?download=1")
         archives = catalog["archived_datasets"]
         self.assertEqual([r["concepts"] for r in archives], [10080, 3558])
-        records = archives + catalog["publications"]
+        records = [current, *archives, software]
         self.assertEqual([(r["kind"], r["doi"], r["files_access"], r["license"]) for r in records], [
+            ("dataset", "10.5281/zenodo.25255780", "open", None),
             ("dataset", "10.5281/zenodo.25028497", "open", None),
             ("dataset", "10.5281/zenodo.24724244", "restricted", None),
             ("software", "10.5281/zenodo.24724246", "open", "MIT"),
         ])
         about = self.client.get("/about")
         self.assertContains(about, "Архів даних · 10\xa0080 понять")
-        self.assertContains(about, "На сайті доступно 18\xa0575 понять.")
-        self.assertContains(about, "Цей випуск даних поки що не має DOI.")
+        self.assertContains(about, "Набір даних · 18\xa0575 понять")
+        self.assertNotContains(about, "Цей випуск даних поки що не має DOI.")
+        self.assertContains(about, "Цей випуск даних опубліковано в Zenodo.")
+        self.assertContains(about, f'href="{current["download_url"]}">Завантажити повний набір даних із Zenodo</a>')
+        self.assertContains(about, f'href="{current["release_notes_url"]}">Зміни у випуску</a>', count=1)
+        self.assertNotContains(about, "https://lang.org.ua/uk/contacts/")
         download = archives[0]["download_url"]
         self.assertEqual(download, "https://zenodo.org/records/25028497/files/slovko-wordnet-2026-12-10-10080.zip?download=1")
-        self.assertContains(about, f'href="{download}">Завантажити ZIP із Zenodo</a>', count=1)
+        self.assertContains(about, f'href="{download}">Завантажити ZIP із Zenodo · 2026-12-10</a>', count=1)
         self.assertIsNone(archives[1]["download_url"])
         self.assertContains(about, 'href="/data-license">Ліцензія даних і цитати</a>')
-        for r in records:
+        for r, expected_date in zip(records, ["2026-12-15", "2026-12-10", "2026-12-01", "2026-12-01"], strict=True):
             self.assertEqual(r["authors"], [{"name": "Chaplynskyi, Dmytro", "url": "https://orcid.org/0009-0000-0869-0999"}])
             self.assertEqual(r["creators"], [r["authors"][0]["name"]])
-            expected_date = "2026-12-10" if r["doi"] == "10.5281/zenodo.25028497" else "2026-12-01"
             self.assertEqual((r["publication_date"], r["year"]), (expected_date, 2026))
             self.assertContains(about, f'href="https://doi.org/{r["doi"]}"')
-        # Exercise the exact-match path between Zenodo releases.
-        with patch.dict("lexicon.citations.PUBLISHED", datasets={snapshot_key(release): [archives[0]]}):
-            self.assertContains(self.client.get("/about"), f'href="{download}">Завантажити повний набір даних із Zenodo</a>')
-            for change in ({"pilots": []}, {"resource_sha256": {}}, {"manifest_sha256": "different"}):
-                self.assertEqual([r["kind"] for r in publications_for({**release, **change})], ["software"])
+            if r != current:
+                self.assertIsNone(r["release_notes_url"])
+        for change in ({"pilots": []}, {"resource_sha256": {}}, {"manifest_sha256": "different"}):
+            self.assertEqual([r["kind"] for r in publications_for({**release, **change})], ["software"])
         with patch("lexicon.citations.PUBLISHED", {"datasets": {}, "software": []}):
             self.assertEqual(self.client.get(BASE + "/dataset").json()["publications"], [])
             self.assertNotContains(self.client.get("/about"), "Як цитувати Словко")
 
     def test_card_cites_only_its_exact_dataset_snapshot(self):
         catalog = self.client.get(BASE + "/dataset").json()
-        latest, dataset = catalog["archived_datasets"]
-        software, = catalog["publications"]
+        previous, dataset = catalog["archived_datasets"]
+        current, software = catalog["publications"]
         for key in (ROOT, "ukv40-ss-vx9198", "ukadj-ax5626", "ukadv-ss-av5850"):
-            self.assertEqual(self.detail(key)["dataset_citations"], [])
-            self.assertNotContains(self.client.get("/concept/" + key), "https://doi.org/")
+            self.assertEqual(self.detail(key)["dataset_citations"], [current])
+            card = self.client.get("/concept/" + key)
+            self.assertContains(card, f'href="{current["url"]}"')
+            self.assertNotContains(card, previous["doi"])
+            self.assertNotContains(card, software["doi"])
 
         # Recreate the launch identity from its independently verified nouns and two original pilots.
         release = Release.objects.get()
@@ -283,7 +295,8 @@ class ReleaseTests(TestCase):
         release.save(update_fields=["metadata"])
         historical_about = self.client.get("/about")
         self.assertContains(historical_about, 'href="https://lang.org.ua/uk/contacts/"')
-        self.assertContains(historical_about, latest["download_url"])
+        self.assertContains(historical_about, current["download_url"])
+        self.assertContains(historical_about, previous["download_url"])
         self.assertNotContains(historical_about, "Завантажити повний набір даних із Zenodo")
         for key in (ROOT, "ukv40-ss-v19", "ukadj-white-colour"):
             self.assertEqual(self.detail(key)["dataset_citations"], [dataset])
@@ -296,7 +309,11 @@ class ReleaseTests(TestCase):
         card = self.client.get("/concept/" + ROOT)
         self.assertNotContains(card, "https://doi.org/")
         self.assertNotContains(card, "Набір даних для цитування")
-        self.assertContains(self.client.get("/about"), software["doi"])
+        unmatched = self.client.get("/about")
+        self.assertContains(unmatched, software["doi"])
+        self.assertContains(unmatched, "Цей випуск даних поки що не має DOI.")
+        self.assertContains(unmatched, 'href="https://lang.org.ua/uk/contacts/"')
+        self.assertNotContains(unmatched, "Завантажити повний набір даних із Zenodo")
 
     def detail(self, key, suffix=""):
         response = self.client.get(f"{BASE}/synsets/{key}{suffix}")

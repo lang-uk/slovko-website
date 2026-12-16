@@ -99,7 +99,8 @@
         {% if not dataset_publication %}<p>{% t 'Цей випуск даних поки що не має DOI. На окреме значення можна послатися за постійною адресою картки.' %}</p>{% endif %}
         <ul>{% for record in publications %}<li><strong>{% if record in archived_datasets %}{% t 'Архів даних' %}{% elif record.kind == 'dataset' %}{% t 'Набір даних' %}{% else %}{% t 'Код сайту та API' %}{% endif %}{% if record.concepts %} · {{ record.concepts|concept_count }}{% endif %}</strong><br>
           {% include "lexicon/citation.html" with record=record only %}
-          {% if record in archived_datasets and record.files_access == 'open' and record.download_url %}<br><a href="{{ record.download_url }}">{% t 'Завантажити ZIP із Zenodo' %}</a>{% endif %}
+          {% if record.files_access == 'open' and record.download_url %}<br><a href="{{ record.download_url }}">{% t 'Завантажити ZIP із Zenodo' %} · {{ record.version }}</a>{% endif %}
+          {% if record.release_notes_url %} · <a href="{{ record.release_notes_url }}">{% t 'Зміни у випуску' %}</a>{% endif %}
         </li>{% endfor %}
         </ul>
         <p><a href="{% url 'data-guide' %}">{% t 'Як працювати з архівом · SQLite, JSONL і Python (wn)' %}</a></p>

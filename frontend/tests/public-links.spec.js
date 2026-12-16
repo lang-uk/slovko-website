@@ -112,15 +112,18 @@ test('the citation page offers the direct archive download in the server and int
   await page.locator('.release-panel').waitFor();
   const versions = await page.evaluate(html => [new DOMParser().parseFromString(html, 'text/html'), document].map(doc => {
     const section = doc.querySelector('section[aria-labelledby="publication-status"]');
-    const download = doc.querySelector('#citations a[href*="/files/"]');
+    const download = doc.querySelector('#citations a[href*=".zip"]');
     return { heading: section.querySelector('h2').textContent, paragraphs: Array.from(section.querySelectorAll('p'), p => p.textContent),
       download: download.href, archive: download.closest('li').querySelector('strong').textContent,
+      notes: download.closest('li').querySelector('a[href*="RELEASE-NOTES"]').href,
       rights: /ліцензі|перевірк[аиу] прав|обмежено доступ/i.test(section.textContent) };
   }), raw);
   expect(versions[0]).toEqual(versions[1]);
-  expect(versions[0]).toMatchObject({ heading: 'Статус публікації', download: 'https://zenodo.org/records/25028497/files/slovko-wordnet-2026-12-10-10080.zip?download=1', rights: false });
-  expect(versions[0].archive).toMatch(/Архів даних · 10\s080 понять/);
-  expect(versions[0].paragraphs.join(' ')).toMatch(/На сайті доступно 18\s575 понять/);
+  expect(versions[0]).toMatchObject({ heading: 'Статус публікації', rights: false,
+    download: 'https://zenodo.org/records/25255780/files/slovko-wordnet-2026-12-15-18575.zip?download=1',
+    notes: 'https://zenodo.org/records/25255780/files/RELEASE-NOTES.md?download=1' });
+  expect(versions[0].archive).toMatch(/Набір даних · 18\s575 понять/);
+  expect(versions[0].paragraphs.join(' ')).toContain('Цей випуск даних опубліковано в Zenodo.');
 });
 
 test('get the archive instructions, download the converter and switch languages at the wn example', async ({ page }) => {
@@ -129,9 +132,12 @@ test('get the archive instructions, download the converter and switch languages 
   await page.locator('#citations').getByRole('link', { name: /SQLite, JSONL і Python \(wn\)/ }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Як працювати з даними');
   await expect(page.getByRole('link', { name: 'Завантажити ZIP із Zenodo' })).toHaveAttribute('href',
-    'https://zenodo.org/records/25028497/files/slovko-wordnet-2026-12-10-10080.zip?download=1');
+    'https://zenodo.org/records/25255780/files/slovko-wordnet-2026-12-15-18575.zip?download=1');
+  await expect(page.getByRole('link', { name: 'Зміни у випуску' })).toHaveAttribute('href', 'https://zenodo.org/records/25255780/files/RELEASE-NOTES.md?download=1');
   await page.getByRole('link', { name: 'Python · wn' }).click();
   await expect(page.locator('#wn-title')).toBeInViewport();
+  await expect(page.locator('#wn')).toContainText('готовий файл slovko.xml');
+  await page.getByText('Як створити XML, якщо є лише JSONL').click();
   const download = page.waitForEvent('download');
   await page.getByRole('link', { name: /export_wordnet\.py/ }).click();
   const converter = await download;
@@ -141,9 +147,11 @@ test('get the archive instructions, download the converter and switch languages 
   await expect(page).toHaveURL(/\/en\/data-guide#wn$/);
   await expect(page.locator('#wn-title')).toContainText('Explore relations with wn');
   await expect(page.locator('#wn-title')).toBeInViewport();
-  await expect(page.locator('#wn')).toContainText('slovko:2026-12-10');
-  await page.locator('#wn summary').click();
-  await expect(page.locator('#wn details')).toContainText('near_synonym');
+  await expect(page.locator('#wn')).toContainText('slovko:2026-12-15');
+  await expect(page.locator('#wn')).toContainText('ready-to-use slovko.xml');
+  const relations = page.locator('#wn details').filter({ hasText: 'near_synonym' });
+  await relations.locator('summary').click();
+  await expect(relations.locator('pre')).toBeVisible();
   await page.setViewportSize({ width: 320, height: 780 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   await page.getByRole('link', { name: 'Use the API for current data' }).click();

@@ -13,6 +13,7 @@
       <strong>{{ archive.concepts|concept_count }} · <time datetime="{{ archive.publication_date }}">{{ archive.version }}</time></strong>
       <a class="btn primary" href="{{ archive.download_url }}">{% t 'Завантажити ZIP із Zenodo' %}</a>
       <p><a href="{{ archive.url }}">DOI {{ archive.doi }}</a></p>
+      {% if archive.release_notes_url %}<p><a href="{{ archive.release_notes_url }}">{% t 'Зміни у випуску' %}</a></p>{% endif %}
       <p>{% t 'У словнику на сайті {concepts}.' concepts=total|concept_count %} <a href="{% url 'api-docs' %}">{% t 'Поточні дані через API' %}</a></p>
     </aside>
   </div>
@@ -62,12 +63,16 @@ with open("concepts.jsonl", encoding="utf-8") as cards:
     <section id="wn" aria-labelledby="wn-title">
       <h2 id="wn-title">{% t 'Python · дослідити зв’язки з бібліотекою wn' %}</h2>
       <p>{% t 'Бібліотека wn імпортує XML у форматі WN-LMF у власну базу. Відкрити slovko.sqlite3 безпосередньо через wn не можна.' %}</p>
-      <h3>{% t '1. Підготуйте XML' %}</h3>
+      <h3>{% t '1. Розпакуйте архів' %}</h3>
       <p>{% t 'Розпакуйте' %} <a href="{{ archive.download_url }}">{% t 'архів із Zenodo' %}</a>.
-        {% if archive.version == '2026-12-10' %}{% t 'В архіві є SQLite і JSONL. Щоб створити файл slovko.xml, збережіть' %}{% else %}{% t 'Якщо в архіві вже є slovko.xml, перейдіть до другого кроку. Інакше збережіть' %}{% endif %}
-        <a href="/assets/export_wordnet.py" download="export_wordnet.py">{% t 'конвертер' %} <code>export_wordnet.py</code></a>
-        {% t 'поруч із concepts.jsonl і виконайте команду в терміналі.' %}</p>
-      <pre><code class="language-shell">python export_wordnet.py concepts.jsonl slovko.xml --version {{ archive.version }}</code></pre>
+        {% t 'Починаючи з випуску від 15 грудня 2026 року, у ZIP є готовий файл slovko.xml у форматі WN-LMF 1.3. Запустіть Python у теці з цим файлом.' %}</p>
+      <details>
+        <summary>{% t 'Як створити XML, якщо є лише JSONL' %}</summary>
+        <p>{% t 'Збережіть' %} <a href="/assets/export_wordnet.py" download="export_wordnet.py">{% t 'конвертер' %} <code>export_wordnet.py</code></a>
+          {% t 'поруч із concepts.jsonl і виконайте команду в терміналі.' %}
+          {% t 'Для давнішого архіву замініть дату в команді й у прикладі нижче на дату свого випуску.' %}</p>
+        <pre><code class="language-shell">python export_wordnet.py concepts.jsonl slovko.xml --version {{ archive.version }}</code></pre>
+      </details>
       <h3>{% t '2. Встановіть wn та імпортуйте словник' %}</h3>
       <p>{% t 'У віртуальному середовищі Python виконайте команду.' %}</p>
       <pre><code class="language-shell">python -m pip install "wn==1.1.1"</code></pre>
@@ -75,6 +80,7 @@ with open("concepts.jsonl", encoding="utf-8") as cards:
       <pre><code class="language-python">import wn
 
 wn.add("slovko.xml")</code></pre>
+      <p>{% t 'Попередження W301 стосуються понять, для яких ще не дібрали українських слів. Ці поняття можна знайти за ID.' %}</p>
       <h3>{% t '3. Перейдіть до ширшого поняття' %}</h3>
       <pre><code class="language-python">import wn
 

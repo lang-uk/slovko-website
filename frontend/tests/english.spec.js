@@ -39,7 +39,12 @@ test('keep browse filters, pagination, and the citation anchor when switching la
   await page.locator('.release-panel').waitFor();
   await expect(page.getByRole('link', { name: 'Українська', exact: true })).toHaveAttribute('href', '/about#citations');
   const status = page.getByRole('region', { name: 'Publication status' });
-  await expect(status).toContainText('18,575 concepts');
+  await expect(status).toContainText('This dataset version is published on Zenodo.');
+  await expect(status.getByRole('link')).toHaveAttribute('href', 'https://zenodo.org/records/25255780/files/slovko-wordnet-2026-12-15-18575.zip?download=1');
+  const current = page.getByRole('listitem').filter({ hasText: 'Dataset · 18,575 concepts' });
+  await expect(current.getByRole('link', { name: /^DOI / })).toHaveAttribute('href', 'https://doi.org/10.5281/zenodo.25255780');
+  await expect(current.getByRole('link', { name: 'Release notes' })).toHaveAttribute('href',
+    'https://zenodo.org/records/25255780/files/RELEASE-NOTES.md?download=1');
   const archive = page.getByRole('listitem').filter({ hasText: 'Dataset archive · 10,080 concepts' });
   await expect(archive.getByRole('link', { name: 'Download ZIP from Zenodo' })).toHaveAttribute('href',
     'https://zenodo.org/records/25028497/files/slovko-wordnet-2026-12-10-10080.zip?download=1');

@@ -82,7 +82,7 @@ test('each Zenodo citation exposes its own DOI and its author’s ORCID', async 
   const release = await (await request.get('/api/v1/dataset')).json();
   const publications = [...release.publications, ...release.archived_datasets];
   expect(publications.map(record => record.doi)).toEqual([
-    '10.5281/zenodo.24724246', '10.5281/zenodo.25028497', '10.5281/zenodo.24724244',
+    '10.5281/zenodo.25255780', '10.5281/zenodo.24724246', '10.5281/zenodo.25028497', '10.5281/zenodo.24724244',
   ]);
   expect(items).toHaveLength(publications.length);
   publications.forEach((record, index) => {

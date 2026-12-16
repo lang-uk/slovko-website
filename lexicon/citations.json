@@ -30,6 +30,23 @@
         "download_url": "https://zenodo.org/records/25028497/files/slovko-wordnet-2026-12-10-10080.zip?download=1",
         "license": null
       }
+    ],
+    "d1d6e9cf0baadeee23f3cd5e9c2bf59597241f95373eae44a3f6ec16828a6880": [
+      {
+        "kind": "dataset",
+        "title": "Словко (Slovko) — набір даних українського WordNet",
+        "authors": [
+          {"name": "Chaplynskyi, Dmytro", "url": "https://orcid.org/0009-0000-0869-0999"}
+        ],
+        "publication_date": "2026-12-15",
+        "version": "2026-12-15",
+        "concepts": 18575,
+        "doi": "10.5281/zenodo.25255780",
+        "files_access": "open",
+        "download_url": "https://zenodo.org/records/25255780/files/slovko-wordnet-2026-12-15-18575.zip?download=1",
+        "release_notes_url": "https://zenodo.org/records/25255780/files/RELEASE-NOTES.md?download=1",
+        "license": null
+      }
     ]
   },
   "software": [

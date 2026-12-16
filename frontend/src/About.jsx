@@ -34,8 +34,9 @@ export default function About({ release }) {
           <strong>{archived.includes(record) ? t('Архів даних') : record.kind === 'dataset' ? t('Набір даних') : t('Код сайту та API')}
             {record.concepts != null && ' · ' + conceptCount(record.concepts)}</strong><br />
           <Citation record={record} />
-          {archived.includes(record) && record.files_access === 'open' && record.download_url &&
-            <><br /><a href={record.download_url}>{t('Завантажити ZIP із Zenodo')}</a></>}
+          {record.files_access === 'open' && record.download_url &&
+            <><br /><a href={record.download_url}>{t('Завантажити ZIP із Zenodo')} · {record.version}</a></>}
+          {record.release_notes_url && <> · <a href={record.release_notes_url}>{t('Зміни у випуску')}</a></>}
         </li>)}</ul>
         <p><a href={pageUrl('/data-guide')}>{t('Як працювати з архівом · SQLite, JSONL і Python (wn)')}</a></p>
       </section>}
