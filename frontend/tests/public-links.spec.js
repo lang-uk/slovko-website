@@ -32,9 +32,9 @@ test('the home page gives each part of speech a primary link in HTML and React',
       link.getAttribute('href'),
     ])), raw);
   for (const cards of versions) {
-    expect(cards).toEqual([['Іменники', '4 148 понять', '/browse?pos=n'],
+    expect(cards).toEqual([['Іменники', '5 000 понять', '/browse?pos=n'],
       ['Дієслова', '5 000 понять', '/browse?pos=v'], ['Прикметники', '5 000 понять', '/browse?pos=a'],
-      ['Прислівники', '4 427 понять', '/browse?pos=r']]);
+      ['Прислівники', '5 000 понять', '/browse?pos=r']]);
   }
   if (isMobile) {
     const lastCollection = await page.locator('.entry-card').last().boundingBox();
@@ -42,7 +42,7 @@ test('the home page gives each part of speech a primary link in HTML and React',
     expect(lastCollection.y + lastCollection.height).toBeLessThan(example.y);
   }
   await page.getByRole('region', { name: 'Дослідні добірки' }).getByRole('link', { name: /Прислівники/ }).click();
-  await expect(page.getByRole('status')).toHaveText('4 427 понять');
+  await expect(page.getByRole('status')).toHaveText('5 000 понять');
   await page.getByRole('textbox').fill('раніше');
   await page.getByRole('button', { name: 'Знайти' }).click();
   await expect(page.getByRole('region', { name: '«раніше» · 4 значення' }).getByRole('link')).toHaveCount(4);
@@ -57,6 +57,29 @@ test('both audited senses of втеча are searchable and link to their broader
   await first.click();
   await page.getByRole('complementary', { name: 'Навігація ієрархією' }).getByRole('link', { name: 'відхід', exact: true }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('відхід');
+});
+
+test('follow the newly connected path from вибори to голосування', async ({ page }) => {
+  await page.goto('/concept/ukwn-00182630-n');
+  await page.getByRole('button', { name: 'Копіювати посилання' }).waitFor();
+  const tree = page.getByRole('complementary', { name: 'Навігація ієрархією' });
+  await tree.getByRole('link', { name: 'голосування', exact: true }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('голосування');
+  await expect(page).toHaveURL(/\/concept\/ukwn-00184354-n/);
+});
+
+test('show the Kobza quotation and its independent source in both languages', async ({ page }) => {
+  for (const [prefix, name] of [['', 'Корпус Kobza'], ['/en', 'Kobza corpus']]) {
+    const response = await page.goto(prefix + '/concept/ukadv-ss-avf22992');
+    expect(await response.text()).toContain(name);
+    await page.locator('.pilot-example').first().waitFor();
+    const sources = page.getByRole('link', { name, exact: true });
+    await expect(sources).toHaveCount(2);
+    await expect(sources.first()).toHaveAttribute('href', 'https://lntu.edu.ua/uk/struktura/cafedries/kafedra-ekolohiyi');
+    await expect(sources.last()).toHaveAttribute('href', 'http://kinokolo.ua/argument/2307/');
+    await expect(page.locator('.pilot-example blockquote')).toHaveCount(1);
+    await expect(page.locator('.pilot-example blockquote')).toContainText('споглядально');
+  }
 });
 
 test('the explorer links related senses and distinguishes quotation sources', async ({ page }) => {
@@ -122,8 +145,8 @@ test('the citation page offers the direct archive download in the server and int
   expect(versions[0]).toMatchObject({ heading: 'Статус публікації', rights: false,
     download: 'https://zenodo.org/records/25255780/files/slovko-wordnet-2026-12-15-18575.zip?download=1',
     notes: 'https://zenodo.org/records/25255780/files/RELEASE-NOTES.md?download=1' });
-  expect(versions[0].archive).toMatch(/Набір даних · 18\s575 понять/);
-  expect(versions[0].paragraphs.join(' ')).toContain('Цей випуск даних опубліковано в Zenodo.');
+  expect(versions[0].archive).toMatch(/Архів даних · 18\s575 понять/);
+  expect(versions[0].paragraphs.join(' ')).toMatch(/На сайті доступно 20\s000 понять/);
 });
 
 test('get the archive instructions, download the converter and switch languages at the wn example', async ({ page }) => {

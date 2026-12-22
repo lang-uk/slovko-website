@@ -10,7 +10,7 @@ from .sources import check_file, read_json
 EXPORTS = {
     "v": ("verb5000_20261215", "f410273c899130efac58ba2b1d2c9e939ad347bd10a75badf730fbbe47f0eda4"),
     "a": ("adj5000_20261215", "ea560e8e15766dcf08240040be8285429f5e347c9ff10e9e588683e90a170218"),
-    "r": ("adv4427_20261215", "b3539e35ddc42f5c20c2c102c403eed3fbc7a9734598e4dfbf0afbd1a1adc357"),
+    "r": ("adv5000_finish_20261221", "3cdae58329c714466e74f9921a0142a89cbc640dc7a8f207dddf108b088c7b20"),
 }
 
 

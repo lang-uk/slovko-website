@@ -6,7 +6,7 @@ test('search in English, follow a broader sense, and switch the current entry ba
   await expect(page).toHaveURL(/\/en\/$/);
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Dictionary of meanings');
-  await expect(page.getByRole('link', { name: /Adverbs.*4,427 concepts/ })).toHaveAttribute('href', '/en/browse?pos=r');
+  await expect(page.getByRole('link', { name: /Adverbs.*5,000 concepts/ })).toHaveAttribute('href', '/en/browse?pos=r');
   await page.getByRole('textbox', { name: 'Ukrainian word, description, or concept ID' }).fill('лист');
   await page.getByRole('button', { name: 'Search', exact: true }).click();
   const match = page.getByRole('region', { name: '«лист» · 3 senses' });
@@ -29,21 +29,21 @@ test('search in English, follow a broader sense, and switch the current entry ba
 test('keep browse filters, pagination, and the citation anchor when switching languages', async ({ page }) => {
   await page.goto('/browse?pos=n&filter=disconnected&offset=20');
   await page.getByRole('link', { name: 'English', exact: true }).click();
-  await expect(page.getByRole('status')).toHaveText('572 concepts');
+  await expect(page.getByRole('status')).toHaveText('743 concepts');
   await expect(page.getByLabel('Part of speech')).toHaveValue('n');
   await expect(page.getByLabel('Show', { exact: true })).toHaveValue('disconnected');
-  await expect(page.getByRole('navigation', { name: 'Result pages' })).toContainText('Page 2 of 29');
+  await expect(page.getByRole('navigation', { name: 'Result pages' })).toContainText('Page 2 of 38');
   await page.getByRole('link', { name: 'Next', exact: true }).click();
-  await expect(page.getByRole('navigation', { name: 'Result pages' })).toContainText('Page 3 of 29');
+  await expect(page.getByRole('navigation', { name: 'Result pages' })).toContainText('Page 3 of 38');
   await page.getByRole('link', { name: 'How to cite', exact: true }).click();
   await page.locator('.release-panel').waitFor();
   await expect(page.getByRole('link', { name: 'Українська', exact: true })).toHaveAttribute('href', '/about#citations');
   const status = page.getByRole('region', { name: 'Publication status' });
-  await expect(status).toContainText('This dataset version is published on Zenodo.');
-  await expect(status.getByRole('link')).toHaveAttribute('href', 'https://zenodo.org/records/25255780/files/slovko-wordnet-2026-12-15-18575.zip?download=1');
-  const current = page.getByRole('listitem').filter({ hasText: 'Dataset · 18,575 concepts' });
-  await expect(current.getByRole('link', { name: /^DOI / })).toHaveAttribute('href', 'https://doi.org/10.5281/zenodo.25255780');
-  await expect(current.getByRole('link', { name: 'Release notes' })).toHaveAttribute('href',
+  await expect(status).toContainText('You can explore 20,000 concepts on the website.');
+  await expect(status.getByRole('link')).toHaveAttribute('href', 'https://lang.org.ua/en/contacts/');
+  const latest = page.getByRole('listitem').filter({ hasText: 'Dataset archive · 18,575 concepts' });
+  await expect(latest.getByRole('link', { name: /^DOI / })).toHaveAttribute('href', 'https://doi.org/10.5281/zenodo.25255780');
+  await expect(latest.getByRole('link', { name: 'Release notes' })).toHaveAttribute('href',
     'https://zenodo.org/records/25255780/files/RELEASE-NOTES.md?download=1');
   const archive = page.getByRole('listitem').filter({ hasText: 'Dataset archive · 10,080 concepts' });
   await expect(archive.getByRole('link', { name: 'Download ZIP from Zenodo' })).toHaveAttribute('href',

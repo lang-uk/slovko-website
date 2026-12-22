@@ -9,6 +9,8 @@ FINAL_RELEASES = {
         "accepted3500-expansion-draft", "a24d277844c1b199e52335d61aab822e5d115cd4dfd84cc2789531aca2d42797"),
     "75749f6ad21c228da6d31c3aa6d505e8eb437330496b12faaa715011e17ec9ef": (
         "accepted4000-expansion-draft", "5427cb85b221935a9ea10ddc2898e68bb43628415e2da5560fbab4114591f856"),
+    "a1b5ff1e7f2de08be268703019168b200c191619a7c21df09caabcb00165515d": (
+        "accepted5000-expansion-draft", "be2d621fc96db65dd69329418e9a19410d40ec596ca15f1fb03bd2cc930d4189"),
 }
 COHORT_MANIFESTS = {
     "3ee58004b03804f916c4848de109c955e4a1699ba154818268b0d7564452f6c5",

@@ -300,7 +300,7 @@ class QuotedWork(Schema):
 
 
 class ExampleSource(Schema):
-    source: Literal["sum", "sum11", "synonimy_info", "plug", "news", "ukwiki", "rada"]
+    source: Literal["sum", "sum11", "synonimy_info", "plug", "news", "ukwiki", "rada", "kobza"]
     id: int | str
     line: int | None = None
     selector: str
@@ -317,6 +317,13 @@ class ExampleSource(Schema):
     outlet: str | None = None
     revision: str | None = None
     shard: int | None = None
+    row: int | None = Field(None, description="Номер рядка у файлі корпусу Kobza. Поле shard вказує номер файлу.")
+    origin: str | None = None
+    original_id: str | None = None
+    subsource: str | None = None
+    quality: str | None = None
+    timestamp: str | None = Field(None, description="Часова мітка документа в корпусі. Дата публікації може відрізнятися.")
+    sha256: str | None = Field(None, description="SHA-256 повного тексту документа в корпусі.")
     crc: str | None = None
     relation: str | None = None
     tag: str | None = None
@@ -423,6 +430,16 @@ class AdjectiveTag(Schema):
     source: str
 
 
+class AdverbWitness(Schema):
+    source: str
+    provenance: str | None = None
+    id: int | str | None = None
+    selector: str | None = None
+    outlet: str | None = None
+    quality: str | None = None
+    subsource: str | None = None
+
+
 class AdverbAmbiguity(Schema):
     derivation_readings: int | None = None
     glosses_in_sense: int | None = None
@@ -459,6 +476,12 @@ class AdverbAmbiguity(Schema):
     derivation_rule: str | None = None
     vesum_adjective_tag: AdjectiveTag | None = None
     vesum_adverb_tag: PilotGrammar | None = None
+    pos_context: str | None = None
+    phrase_glosses: list[str] | None = None
+    other_proposed_readings: list[str] | None = None
+    polysemy: bool | None = None
+    witness_sources: list[AdverbWitness] | None = Field(
+        None, description="Джерела прикладів, розглянутих під час перевірки значення. Відібрані джерела вказано в evidence та corroboration.")
 
 
 class AdverbVoteCandidate(Schema):
